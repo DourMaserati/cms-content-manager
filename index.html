@@ -1,20 +1,166 @@
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>CMS Content Manager</title><style>body{background:#101114;color:#eee;font:16px system-ui;margin:0}main{max-width:1000px;margin:auto;padding:24px}h1{color:#e9c779}section{background:#1d2026;padding:18px;border-radius:12px;margin:16px 0}label{display:block;margin:12px 0 5px}input,select,button{box-sizing:border-box;font:inherit;padding:12px;border-radius:7px;border:1px solid #555;background:#111;color:white}input:not([type=checkbox]),select{width:100%}button{background:#e9c779;color:#111;font-weight:bold;cursor:pointer;margin:6px 4px 6px 0}article{display:flex;gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}article img{width:100px;border-radius:5px}small{color:#bbb}#status{white-space:pre-wrap}button:disabled{opacity:.5}</style></head><body><main><h1>CMS CONTENT MANAGER 2.0</h1><p>THE CMS NETWORK / Television catalog studio</p><section><label>YouTube Data API key (not saved)</label><input id="key" type="password" autocomplete="off"><label>Channel handle, channel URL or playlist URL</label><input id="source" placeholder="https://youtube.com/@creator"><label>Series name (optional)</label><input id="series"><label>Minimum minutes</label><input id="minutes" type="number" min="0" value="20"><label>Content type</label><select id="type"><option value="all">All eligible videos</option><option value="live">Completed livestreams</option><option value="regular">Regular uploads</option></select><label>Season grouping</label><select id="group"><option value="year">Calendar year</option><option value="25">25 episodes per season</option><option value="50">50 episodes per season</option><option value="none">Single season</option></select><button id="scan">Scan archive</button><p id="status" role="status">Enter an API key to begin.</p></section><section><h2>Split Catalog</h2><label>Import existing CMS JSON (replaces current workspace)</label><input type="file" id="import" accept=".json,application/json"><label>New show title</label><input id="showName" placeholder="Caught In The Act"><label>Genre / channel</label><input id="genre" placeholder="True Crime"><button id="createShow">Create show</button><label>Active show</label><select id="shows"></select><button id="assign">Assign selected videos</button><button id="release">Unassign selected</button><button id="showExport">Export active show</button><button id="backup">Save workspace backup</button><p id="splitStatus" role="status"></p><label>View</label><select id="view"><option value="all">All videos</option><option value="unassigned">Unassigned videos</option><option value="show">Active show</option></select></section><section><h2>Editorial review</h2><input id="filter" placeholder="Search titles"><button id="all">Select visible</button><button id="clear">Clear visible</button><button id="export">Export selected JSON</button><p id="count"></p><div id="results"></div></section><small>Public, processed, embeddable videos only. Review content rights before publication. Playback uses official YouTube embeds. This standalone tool does not upload videos or run background synchronization.</small></main><script>
-const $=id=>document.getElementById(id);let rows=[],chosen=new Set(),channelName='';const status=s=>$('status').textContent=s;async function api(endpoint,params){const u=new URL('https://www.googleapis.com/youtube/v3/'+endpoint);Object.entries({...params,key:$('key').value.trim()}).forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u);const j=await r.json();if(!r.ok)throw Error(j.error?.message||'API request failed');return j}function seconds(s){const m=/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(s||'');return m?Number(m[1]||0)*86400+Number(m[2]||0)*3600+Number(m[3]||0)*60+Number(m[4]||0):0}function visible(){return rows.filter(v=>{const q=$('filter').value.toLowerCase().split('|').map(x=>x.trim()).filter(Boolean);return (!q.length||q.some(x=>v.title.toLowerCase().includes(x)))&&($('view').value==='all'||($('view').value==='unassigned'?!assignments.has(v.id):assignments.get(v.id)===$('shows').value))})}function render(){ $('count').textContent=`${chosen.size} selected / ${rows.length} eligible`;const root=$('results');root.replaceChildren();for(const v of visible()){const a=document.createElement('article'),c=document.createElement('input');c.type='checkbox';c.checked=chosen.has(v.id);c.onchange=()=>{c.checked?chosen.add(v.id):chosen.delete(v.id);$('count').textContent=`${chosen.size} selected / ${rows.length} eligible`};const img=document.createElement('img');img.src=v.thumbnail;img.loading='lazy';const d=document.createElement('div'),link=document.createElement('a');link.href='https://www.youtube.com/watch?v='+v.id;link.target='_blank';link.rel='noopener';link.style.color='white';link.textContent=v.title;const meta=document.createElement('small');meta.textContent=`${v.publishedAt.slice(0,10)} • ${Math.floor(v.durationSeconds/60)} min • ${v.creator} • ${shows.find(s=>s.id===assignments.get(v.id))?.name||"Unassigned"}`;d.append(link,document.createElement('br'),meta);a.append(c,img,d);root.append(a)}}
-$('scan').onclick=async()=>{if(rows.length&&!confirm('Replace current workspace? Export a backup first.'))return;if(!$('key').value.trim())return status('API key required.');const min=Number($('minutes').value);if(!Number.isFinite(min)||min<0)return status('Enter a valid minimum duration.');$('scan').disabled=true;rows=[];chosen.clear();shows=[];assignments.clear();refresh();render();try{let src=$('source').value.trim(),playlist,handle,id; if(src.startsWith('@'))handle=src;else if(/^UC[\w-]{22}$/.test(src))id=src;else{const u=new URL(src);if(!['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname))throw Error('Use a YouTube channel or playlist URL.');playlist=u.searchParams.get('list');const p=u.pathname.split('/').filter(Boolean);if(p[0]?.startsWith('@'))handle=p[0];else if(p[0]==='channel')id=p[1];}if(!playlist){if(!handle&&!id)throw Error('Use a channel handle, channel ID or playlist URL.');const j=await api('channels',{part:'snippet,contentDetails',...(handle?{forHandle:handle}:{id})});const c=j.items?.[0];if(!c)throw Error('Channel not found');playlist=c.contentDetails.relatedPlaylists.uploads;channelName=c.snippet.title}else{const j=await api('playlists',{part:'snippet',id:playlist});channelName=j.items?.[0]?.snippet.title||'YouTube playlist'}let token,ids=new Set(),pages=0;do{const j=await api('playlistItems',{part:'contentDetails',playlistId:playlist,maxResults:50,...(token?{pageToken:token}:{})});for(const x of j.items||[])if(x.contentDetails?.videoId)ids.add(x.contentDetails.videoId);token=j.nextPageToken;status(`Scanning archive: ${ids.size} video IDs found (${++pages} pages).`)}while(token);const list=[...ids];let out=[];for(let i=0;i<list.length;i+=50){const j=await api('videos',{part:'snippet,contentDetails,status,liveStreamingDetails',id:list.slice(i,i+50).join(',')});for(const v of j.items||[]){const s=v.snippet,d=seconds(v.contentDetails.duration),live=!!v.liveStreamingDetails?.actualEndTime;if(v.status.privacyStatus!=='public'||!v.status.embeddable||v.status.uploadStatus!=='processed'||s.liveBroadcastContent!=='none'||(v.liveStreamingDetails&&!live)||d<min*60||d===0)continue;if($('type').value==='live'&&!live||$('type').value==='regular'&&live)continue;out.push({id:v.id,title:s.title,description:s.description,publishedAt:s.publishedAt,durationSeconds:d,creator:s.channelTitle,creatorChannelId:s.channelId,thumbnail:(s.thumbnails.high||s.thumbnails.default).url,completedLivestream:live,embedUrl:'https://www.youtube.com/embed/'+v.id})}status(`Checking metadata: ${Math.min(i+50,list.length)} / ${list.length}`)}rows=out.sort((a,b)=>a.publishedAt.localeCompare(b.publishedAt));render();status(`Scan complete: ${rows.length} eligible videos out of ${list.length}. Select episodes for export.`)}catch(e){status('Scan failed: '+e.message)}finally{$('scan').disabled=false}};
-$('filter').oninput=render;$('all').onclick=()=>{visible().forEach(v=>chosen.add(v.id));render()};$('clear').onclick=()=>{visible().forEach(v=>chosen.delete(v.id));render()};$('export').onclick=()=>{const selected=rows.filter(v=>chosen.has(v.id));if(!selected.length)return status('Select at least one episode.');const seasons=new Map(),g=$('group').value;selected.forEach((v,i)=>{const k=g==='year'?v.publishedAt.slice(0,4):g==='none'?'1':String(Math.floor(i/Number(g))+1);if(!seasons.has(k))seasons.set(k,[]);const a=seasons.get(k);a.push({...v,episodeNumber:a.length+1})});const data={schemaVersion:1,curatedBy:'THE CMS NETWORK',seriesTitle:$('series').value.trim()||channelName,sourceUrl:$('source').value.trim(),exportedAt:new Date().toISOString(),seasons:[...seasons].map(([label,episodes],i)=>({seasonNumber:i+1,label,episodes}))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cms-catalog.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-
-let shows=[],assignments=new Map();
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CMS Content Manager</title><style>body{background:#101114;color:#eee;font:16px system-ui;margin:0}main{max-width:1000px;margin:auto;padding:24px}h1{color:#e9c779}section{background:#1d2026;padding:18px;border-radius:12px;margin:16px 0}label{display:block;margin:12px 0 5px}input,select,button,textarea{box-sizing:border-box;font:inherit;padding:12px;border-radius:7px;border:1px solid #555;background:#111;color:white}input:not([type=checkbox]),select,textarea{width:100%}textarea{min-height:110px;resize:vertical}button{background:#e9c779;color:#111;font-weight:bold;cursor:pointer;margin:6px 4px 6px 0}article{display:flex;gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}article img{width:100px;border-radius:5px}small{color:#bbb}#status{white-space:pre-wrap}button:disabled{opacity:.5}.check{display:flex;gap:10px;align-items:center}.check input{width:auto}.src{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;border-top:1px solid #444;padding:14px 0}.src img{width:120px;border-radius:6px}.src h3{margin:0 0 4px;font-size:18px}.src h3 a{color:#e9c779}.src p{margin:4px 0}.stats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.stats span{background:#111;border:1px solid #444;border-radius:99px;padding:3px 10px;font-size:13px}.err{color:#ff8a80}.desc{color:#ccc;font-size:14px;white-space:pre-wrap}details summary{cursor:pointer;color:#e9c779;font-size:14px}@media(max-width:560px){.src{grid-template-columns:1fr}}</style></head><body><main><h1>CMS CONTENT MANAGER 2.1</h1><p>THE CMS NETWORK / Television catalog studio</p><section><label for="key">YouTube Data API key (not saved)</label><input id="key" type="password" autocomplete="off"><label for="source">Playlists, channels or handles: one per line, as many as you want</label><textarea id="source" placeholder="https://www.youtube.com/playlist?list=PL...&#10;https://www.youtube.com/playlist?list=PL...&#10;https://youtube.com/@creator"></textarea><label for="series">Show name (optional, used when you scan a single source)</label><input id="series"><label for="minutes">Minimum minutes</label><input id="minutes" type="number" min="0" value="20"><label for="type">Content type</label><select id="type"><option value="all">All eligible videos</option><option value="live">Completed livestreams</option><option value="regular">Regular uploads</option></select><label for="group">Season grouping</label><select id="group"><option value="year">Calendar year</option><option value="25">25 episodes per season</option><option value="50">50 episodes per season</option><option value="none">Single season</option></select><label class="check"><input type="checkbox" id="keepOrder" checked> Keep each playlist's own order (otherwise oldest first)</label><label class="check"><input type="checkbox" id="autoShows" checked> Make each playlist or channel its own show</label><button id="scan">Scan</button><p id="status" role="status">Enter an API key to begin.</p></section><section id="sourcesBox" hidden><h2>Playlist and channel info</h2><button id="copyInfo">Copy info as text</button><div id="sources"></div></section><section><h2>Split Catalog</h2><label for="import">Import existing CMS JSON (replaces current workspace)</label><input type="file" id="import" accept=".json,application/json"><label for="showName">New show title</label><input id="showName" placeholder="Caught In The Act"><label for="genre">Genre / channel</label><input id="genre" placeholder="True Crime"><button id="createShow">Create show</button><label for="shows">Active show</label><select id="shows"></select><button id="assign">Assign selected videos</button><button id="release">Unassign selected</button><button id="showExport">Export active show</button><button id="exportAll">Export every show</button><button id="backup">Save workspace backup</button><p id="splitStatus" role="status"></p><label for="view">View</label><select id="view"><option value="all">All videos</option><option value="unassigned">Unassigned videos</option><option value="show">Active show</option></select></section><section><h2>Editorial review</h2><input id="filter" placeholder="Search titles (use | for several)"><button id="all">Select visible</button><button id="clear">Clear visible</button><button id="export">Export selected JSON</button><p id="count"></p><div id="results"></div></section><small>Public, processed, embeddable videos only. Review content rights before publication. Playback uses official YouTube embeds. This standalone tool does not upload videos or run background synchronization.</small></main><script>
+const $=id=>document.getElementById(id);
+let rows=[],chosen=new Set(),channelName='',shows=[],assignments=new Map(),sources=[];
+const status=s=>$('status').textContent=s;
 const note=s=>$('splitStatus').textContent=s;
-function refresh(){const old=$('shows').value;$('shows').replaceChildren();for(const s of shows){const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' ('+[...assignments.values()].filter(x=>x===s.id).length+')';$('shows').append(o)}if(shows.some(s=>s.id===old))$('shows').value=old;note(rows.length+' videos • '+assignments.size+' assigned • '+shows.length+' shows')}
+
+async function api(endpoint,params){const u=new URL('https://www.googleapis.com/youtube/v3/'+endpoint);Object.entries({...params,key:$('key').value.trim()}).forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u);const j=await r.json();if(!r.ok)throw Error(j.error?.message||'API request failed');return j}
+function seconds(s){const m=/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(s||'');return m?Number(m[1]||0)*86400+Number(m[2]||0)*3600+Number(m[3]||0)*60+Number(m[4]||0):0}
+function runtime(sec){const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return h?h+'h '+m+'m':m+' min'}
+function best(t){t=t||{};return (t.maxres||t.standard||t.high||t.medium||t.default||{}).url||''}
+const num=x=>x==null||x===''?null:Number(x);
+const fmt=n=>n==null?'—':Number(n).toLocaleString();
+
+/* ---------- sources ---------- */
+function parseSource(src){
+  if(src.startsWith('@'))return{handle:src};
+  if(/^UC[\w-]{22}$/.test(src))return{id:src};
+  if(/^(PL|OL|UU|FL|RD)[\w-]{10,}$/.test(src))return{playlist:src};
+  let u;try{u=new URL(src)}catch(_){throw Error('Not a YouTube link')}
+  if(!['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(u.hostname))throw Error('Use a YouTube channel or playlist link');
+  const list=u.searchParams.get('list');if(list)return{playlist:list};
+  const p=u.pathname.split('/').filter(Boolean);
+  if(p[0]?.startsWith('@'))return{handle:decodeURIComponent(p[0])};
+  if(p[0]==='channel'&&p[1])return{id:p[1]};
+  throw Error('Use a playlist link (with list=), a channel link, or an @handle');
+}
+async function resolve(spec){
+  if(spec.playlist){
+    const j=await api('playlists',{part:'snippet,contentDetails,status',id:spec.playlist});const it=j.items?.[0];
+    if(!it)throw Error('Playlist not found, private, or a YouTube Mix (Mixes can’t be read)');
+    const s=it.snippet;return{kind:'Playlist',playlistId:it.id,title:s.title,creator:s.channelTitle,creatorChannelId:s.channelId,description:s.description||'',thumbnail:best(s.thumbnails),itemCount:num(it.contentDetails?.itemCount),createdAt:s.publishedAt,privacy:it.status?.privacyStatus};
+  }
+  const j=await api('channels',{part:'snippet,contentDetails,statistics',...(spec.handle?{forHandle:spec.handle}:{id:spec.id})});const c=j.items?.[0];
+  if(!c)throw Error('Channel not found');
+  const s=c.snippet,st=c.statistics||{};
+  return{kind:'Channel uploads',playlistId:c.contentDetails.relatedPlaylists.uploads,title:s.title,creator:s.title,creatorChannelId:c.id,handle:s.customUrl||spec.handle||'',description:s.description||'',thumbnail:best(s.thumbnails),itemCount:num(st.videoCount),subscribers:st.hiddenSubscriberCount?null:num(st.subscriberCount),totalViews:num(st.viewCount),createdAt:s.publishedAt};
+}
+async function listItems(playlistId,label){
+  let token,out=[],seen=new Set(),pages=0;
+  do{const j=await api('playlistItems',{part:'snippet,contentDetails',playlistId,maxResults:50,...(token?{pageToken:token}:{})});
+    for(const x of j.items||[]){const id=x.contentDetails?.videoId;if(!id||seen.has(id))continue;seen.add(id);out.push({id,position:x.snippet?.position??out.length,addedAt:x.snippet?.publishedAt||''})}
+    token=j.nextPageToken;status(label+': '+out.length+' videos found ('+(++pages)+' pages)…')}while(token);
+  return out;
+}
+async function details(ids,label){
+  const map=new Map();
+  for(let i=0;i<ids.length;i+=50){const j=await api('videos',{part:'snippet,contentDetails,status,liveStreamingDetails,statistics',id:ids.slice(i,i+50).join(',')});for(const v of j.items||[])map.set(v.id,v);status(label+': checking details '+Math.min(i+50,ids.length)+' / '+ids.length)}
+  return map;
+}
+function skipReason(v,min,type){
+  if(!v)return'Private or deleted';
+  const s=v.snippet,d=seconds(v.contentDetails?.duration),live=!!v.liveStreamingDetails?.actualEndTime;
+  if(v.status.privacyStatus!=='public')return'Not public';
+  if(v.status.uploadStatus!=='processed')return'Still processing';
+  if(!v.status.embeddable)return'Embedding turned off';
+  if(s.liveBroadcastContent!=='none'||(v.liveStreamingDetails&&!live))return'Live or upcoming';
+  if(d===0||d<min*60)return'Shorter than '+min+' min';
+  if(type==='live'&&!live||type==='regular'&&live)return'Filtered by content type';
+  return null;
+}
+function record(v,info,item){
+  const s=v.snippet,st=v.statistics||{},live=!!v.liveStreamingDetails?.actualEndTime;
+  return{id:v.id,title:s.title,description:s.description||'',publishedAt:s.publishedAt,durationSeconds:seconds(v.contentDetails.duration),creator:s.channelTitle,creatorChannelId:s.channelId,thumbnail:best(s.thumbnails),completedLivestream:live,embedUrl:'https://www.youtube.com/embed/'+v.id,
+    tags:s.tags||[],viewCount:num(st.viewCount),likeCount:num(st.likeCount),commentCount:num(st.commentCount),
+    playlistId:info.kind==='Playlist'?info.playlistId:'',playlistTitle:info.kind==='Playlist'?info.title:'',playlistPosition:info.kind==='Playlist'?item.position+1:null};
+}
+
+$('scan').onclick=async()=>{
+  if(rows.length&&!confirm('Replace current workspace? Export a backup first.'))return;
+  if(!$('key').value.trim())return status('API key required.');
+  const min=Number($('minutes').value);if(!Number.isFinite(min)||min<0)return status('Enter a valid minimum duration.');
+  const list=[...new Set($('source').value.split(/[\s,]+/).map(x=>x.trim()).filter(Boolean))];
+  if(!list.length)return status('Paste at least one playlist, channel or @handle.');
+  const type=$('type').value,keep=$('keepOrder').checked,auto=$('autoShows').checked;
+  $('scan').disabled=true;rows=[];chosen.clear();shows=[];assignments.clear();sources=[];refresh();render();renderSources();
+  const byId=new Map();
+  try{
+    for(let n=0;n<list.length;n++){
+      const url=list[n],label='Source '+(n+1)+' of '+list.length;
+      const src={url,error:'',found:0,eligible:0,skipped:{},runtime:0,first:'',last:'',showId:''};sources.push(src);
+      try{
+        Object.assign(src,await resolve(parseSource(url)));
+        const items=await listItems(src.playlistId,label+' ('+src.title+')');src.found=items.length;
+        const vids=await details(items.map(x=>x.id),label+' ('+src.title+')');
+        let mine=[];
+        for(const it of items){const v=vids.get(it.id),why=skipReason(v,min,type);
+          if(why){src.skipped[why]=(src.skipped[why]||0)+1;continue}
+          if(byId.has(it.id)){src.skipped['Already in an earlier source']=(src.skipped['Already in an earlier source']||0)+1;continue}
+          const r=record(v,src,it);byId.set(r.id,r);mine.push(r)}
+        if(src.kind!=='Playlist'||!keep)mine.sort((a,b)=>a.publishedAt.localeCompare(b.publishedAt));
+        src.eligible=mine.length;src.runtime=mine.reduce((t,v)=>t+v.durationSeconds,0);
+        const dates=mine.map(v=>v.publishedAt).sort();src.first=dates[0]||'';src.last=dates[dates.length-1]||'';
+        rows.push(...mine);
+        if(auto&&mine.length){const name=(list.length===1&&$('series').value.trim())||src.title;
+          const sh={id:String(Date.now())+'-'+shows.length,name,genre:'',sourceUrl:url,creator:src.creator,desc:src.description,playlistId:src.kind==='Playlist'?src.playlistId:''};
+          shows.push(sh);src.showId=sh.id;mine.forEach(v=>assignments.set(v.id,sh.id))}
+      }catch(e){src.error=e.message}
+      renderSources();
+    }
+    channelName=list.length===1?(sources[0].title||''):'CMS selection';
+    refresh();render();
+    const bad=sources.filter(s=>s.error).length;
+    status('Done: '+rows.length+' eligible videos from '+(sources.length-bad)+' source'+(sources.length-bad===1?'':'s')+(bad?' ('+bad+' couldn’t be read; see below)':'')+'.'+(auto?' Each source is its own show; use Export every show.':' Select episodes for export.'));
+  }catch(e){status('Scan failed: '+e.message)}finally{$('scan').disabled=false}
+};
+
+function sourceText(s){
+  if(s.error)return s.url+'\n  Couldn’t read: '+s.error;
+  const sk=Object.entries(s.skipped).map(([k,v])=>v+' '+k.toLowerCase()).join(', ');
+  return [s.title+' ('+s.kind+')','  By: '+s.creator,'  Link: '+s.url,
+    '  Videos: '+s.found+(s.itemCount!=null&&s.itemCount!==s.found?' (YouTube lists '+s.itemCount+')':'')+' • Added: '+s.eligible+(sk?' • Skipped: '+sk:''),
+    '  Runtime: '+runtime(s.runtime)+(s.first?' • Uploaded '+s.first.slice(0,10)+' to '+s.last.slice(0,10):''),
+    s.subscribers!=null?'  Subscribers: '+fmt(s.subscribers)+' • Channel views: '+fmt(s.totalViews):'',
+    s.description?'  About: '+s.description.replace(/\s+/g,' ').slice(0,400):''].filter(Boolean).join('\n');
+}
+function renderSources(){
+  const root=$('sources');root.replaceChildren();$('sourcesBox').hidden=!sources.length;
+  for(const s of sources){
+    const card=document.createElement('div');card.className='src';
+    const img=document.createElement('img');img.alt='';if(s.thumbnail)img.src=s.thumbnail;
+    const body=document.createElement('div');
+    const h=document.createElement('h3'),a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.textContent=s.title||s.url;h.append(a);body.append(h);
+    if(s.error){const p=document.createElement('p');p.className='err';p.textContent='Couldn’t read this one: '+s.error;body.append(p);card.append(document.createElement('div'),body);root.append(card);continue}
+    const by=document.createElement('p');by.textContent=s.kind+' • by '+s.creator+(s.createdAt?' • since '+s.createdAt.slice(0,10):'');body.append(by);
+    const stats=document.createElement('div');stats.className='stats';
+    const chips=[s.found+' videos'+(s.itemCount!=null&&s.itemCount!==s.found?' (YouTube lists '+s.itemCount+')':''),s.eligible+' added',runtime(s.runtime)+' total'];
+    if(s.first)chips.push(s.first.slice(0,10)+' → '+s.last.slice(0,10));
+    if(s.subscribers!=null)chips.push(fmt(s.subscribers)+' subscribers');
+    if(s.totalViews!=null)chips.push(fmt(s.totalViews)+' channel views');
+    for(const [k,v] of Object.entries(s.skipped))chips.push(v+' skipped: '+k.toLowerCase());
+    for(const c of chips){const sp=document.createElement('span');sp.textContent=c;stats.append(sp)}
+    body.append(stats);
+    if(s.description){const d=document.createElement('details'),sum=document.createElement('summary'),p=document.createElement('p');sum.textContent='Description';p.className='desc';p.textContent=s.description;d.append(sum,p);body.append(d)}
+    card.append(img,body);root.append(card);
+  }
+}
+$('copyInfo').onclick=async()=>{const t=sources.map(sourceText).join('\n\n');try{await navigator.clipboard.writeText(t);status('Info copied: '+sources.length+' source'+(sources.length===1?'':'s')+'.')}catch(_){status(t)}};
+
+/* ---------- review list ---------- */
+function visible(){return rows.filter(v=>{const q=$('filter').value.toLowerCase().split('|').map(x=>x.trim()).filter(Boolean);return (!q.length||q.some(x=>v.title.toLowerCase().includes(x)))&&($('view').value==='all'||($('view').value==='unassigned'?!assignments.has(v.id):assignments.get(v.id)===$('shows').value))})}
+function render(){$('count').textContent=`${chosen.size} selected / ${rows.length} eligible`;const root=$('results');root.replaceChildren();for(const v of visible()){const a=document.createElement('article'),c=document.createElement('input');c.type='checkbox';c.checked=chosen.has(v.id);c.onchange=()=>{c.checked?chosen.add(v.id):chosen.delete(v.id);$('count').textContent=`${chosen.size} selected / ${rows.length} eligible`};const img=document.createElement('img');img.src=v.thumbnail;img.loading='lazy';const d=document.createElement('div'),link=document.createElement('a');link.href='https://www.youtube.com/watch?v='+v.id;link.target='_blank';link.rel='noopener';link.style.color='white';link.textContent=(v.playlistPosition?'#'+v.playlistPosition+' ':'')+v.title;const meta=document.createElement('small');meta.textContent=`${(v.publishedAt||'').slice(0,10)} • ${Math.floor(v.durationSeconds/60)} min • ${v.creator}${v.viewCount!=null?' • '+fmt(v.viewCount)+' views':''} • ${shows.find(s=>s.id===assignments.get(v.id))?.name||'Unassigned'}`;d.append(link,document.createElement('br'),meta);a.append(c,img,d);root.append(a)}}
+$('filter').oninput=render;$('all').onclick=()=>{visible().forEach(v=>chosen.add(v.id));render()};$('clear').onclick=()=>{visible().forEach(v=>chosen.delete(v.id));render()};
+
+/* ---------- export ---------- */
+function seasonsOf(selected){const groups=new Map(),g=$('group').value;selected.forEach((v,i)=>{const k=g==='year'?(v.publishedAt||'Unknown').slice(0,4):g==='none'?'1':String(Math.floor(i/Number(g))+1);if(!groups.has(k))groups.set(k,[]);const a=groups.get(k);a.push({...v,episodeNumber:a.length+1})});return [...groups].map(([label,episodes],i)=>({seasonNumber:i+1,label,episodes}))}
+function catalog(s,selected){return {schemaVersion:1,curatedBy:'THE CMS NETWORK',seriesTitle:s.name,genre:s.genre||'',description:s.desc||'',creator:s.creator||'',sourceUrl:s.sourceUrl||'',playlistId:s.playlistId||'',exportedAt:new Date().toISOString(),seasons:seasonsOf(selected)}}
 function download(data,name){const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
-function catalog(s,selected){const groups=new Map(),g=$('group').value;selected.forEach((v,i)=>{const k=g==='year'?(v.publishedAt||'Unknown').slice(0,4):g==='none'?'1':String(Math.floor(i/Number(g))+1);if(!groups.has(k))groups.set(k,[]);const a=groups.get(k);a.push({...v,episodeNumber:a.length+1})});return {schemaVersion:1,curatedBy:'THE CMS NETWORK',seriesTitle:s.name,genre:s.genre,sourceUrl:$('source').value,exportedAt:new Date().toISOString(),seasons:[...groups].map(([label,episodes],i)=>({seasonNumber:i+1,label,episodes}))}}
+const fileName=n=>(n||'cms-catalog').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')+'.json';
+$('export').onclick=()=>{const selected=rows.filter(v=>chosen.has(v.id));if(!selected.length)return status('Select at least one episode.');
+  const from=new Set(selected.map(v=>assignments.get(v.id)));const one=from.size===1?shows.find(s=>s.id=== [...from][0]):null;
+  const base=one||{name:$('series').value.trim()||channelName||'CMS selection',sourceUrl:sources.length===1?sources[0].url:''};
+  download(catalog(base,selected),'cms-catalog.json')};
+
+/* ---------- split catalog ---------- */
+function refresh(){const old=$('shows').value;$('shows').replaceChildren();for(const s of shows){const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' ('+[...assignments.values()].filter(x=>x===s.id).length+')';$('shows').append(o)}if(shows.some(s=>s.id===old))$('shows').value=old;note(rows.length+' videos • '+assignments.size+' assigned • '+shows.length+' shows')}
 function parseCatalog(d){if(!Array.isArray(d.seasons))throw Error('Invalid CMS catalog');const list=d.seasons.flatMap(s=>s.episodes);if(list.some(v=>!v||!/^[-_a-zA-Z0-9]{11}$/.test(v.id)||typeof v.title!=='string'||!Number.isFinite(v.durationSeconds)||v.durationSeconds<=0))throw Error('Invalid episode metadata');return [...new Map(list.map(v=>[v.id,{...v,publishedAt:v.publishedAt||'',embedUrl:'https://www.youtube.com/embed/'+v.id}])).values()]}
-$('import').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());const list=parseCatalog(d);if(rows.length&&!confirm('Replace current workspace?'))return;rows=list;chosen.clear();shows=Array.isArray(d.workspaceShows)?d.workspaceShows:[];assignments=new Map(Array.isArray(d.workspaceAssignments)?d.workspaceAssignments:[]);channelName=d.seriesTitle||'Imported catalog';$('series').value=channelName;$('source').value=d.sourceUrl||'';$('view').value='all';refresh();render();status('Imported '+rows.length+' videos without API calls.')}catch(e){note(e.message)}finally{$('import').value=''}};
+$('import').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());const list=parseCatalog(d);if(rows.length&&!confirm('Replace current workspace?'))return;rows=list;chosen.clear();shows=Array.isArray(d.workspaceShows)?d.workspaceShows:[];assignments=new Map(Array.isArray(d.workspaceAssignments)?d.workspaceAssignments:[]);sources=Array.isArray(d.workspaceSources)?d.workspaceSources:[];channelName=d.seriesTitle||'Imported catalog';$('series').value=channelName;$('source').value=sources.length?sources.map(s=>s.url).join('\n'):(d.sourceUrl||'');$('view').value='all';refresh();render();renderSources();status('Imported '+rows.length+' videos without API calls.')}catch(e){note(e.message)}finally{$('import').value=''}};
 $('createShow').onclick=()=>{const name=$('showName').value.trim();if(!name)return note('Enter a show title.');if(shows.some(s=>s.name.toLowerCase()===name.toLowerCase()))return note('Show already exists.');const s={id:String(Date.now())+'-'+shows.length,name,genre:$('genre').value.trim()};shows.push(s);refresh();$('shows').value=s.id;render()};
 $('assign').onclick=()=>{const id=$('shows').value;if(!id||!chosen.size)return note('Create a show and select videos first.');let skipped=0;for(const v of chosen){if(assignments.has(v)&&assignments.get(v)!==id){skipped++;continue}assignments.set(v,id)}chosen.clear();refresh();render();if(skipped)note(skipped+' already assigned videos skipped. Unassign first to move them.')};
 $('release').onclick=()=>{for(const id of chosen)assignments.delete(id);chosen.clear();refresh();render()};
 $('shows').onchange=$('view').onchange=()=>{chosen.clear();render()};
-$('showExport').onclick=()=>{const s=shows.find(s=>s.id===$('shows').value);if(!s)return note('Create a show first.');const selected=rows.filter(v=>assignments.get(v.id)===s.id);if(!selected.length)return note('Assign videos first.');download(catalog(s,selected),s.name.replace(/[^a-z0-9]+/gi,'-')+'.json')};
-$('backup').onclick=()=>download({...catalog({name:channelName||$('series').value,genre:''},rows),workspaceShows:shows,workspaceAssignments:[...assignments]},'cms-workspace.json');
+$('showExport').onclick=()=>{const s=shows.find(s=>s.id===$('shows').value);if(!s)return note('Create a show first.');const selected=rows.filter(v=>assignments.get(v.id)===s.id);if(!selected.length)return note('Assign videos first.');download(catalog(s,selected),fileName(s.name))};
+$('exportAll').onclick=()=>{const ready=shows.map(s=>[s,rows.filter(v=>assignments.get(v.id)===s.id)]).filter(([,v])=>v.length);if(!ready.length)return note('No shows with videos yet.');ready.forEach(([s,v],i)=>setTimeout(()=>download(catalog(s,v),fileName(s.name)),i*700));note('Downloading '+ready.length+' show file'+(ready.length===1?'':'s')+'. If your browser asks, allow multiple downloads.')};
+$('backup').onclick=()=>download({...catalog({name:channelName||$('series').value,genre:''},rows),workspaceShows:shows,workspaceAssignments:[...assignments],workspaceSources:sources},'cms-workspace.json');
 refresh();
 </script></body></html>
