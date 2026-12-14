@@ -1,7 +1,9 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CMS Content Manager</title><style>body{background:#101114;color:#eee;font:16px system-ui;margin:0}main{max-width:1000px;margin:auto;padding:24px}h1{color:#e9c779}section{background:#1d2026;padding:18px;border-radius:12px;margin:16px 0}label{display:block;margin:12px 0 5px}input,select,button,textarea{box-sizing:border-box;font:inherit;padding:12px;border-radius:7px;border:1px solid #555;background:#111;color:white}input:not([type=checkbox]),select,textarea{width:100%}textarea{min-height:110px;resize:vertical}button{background:#e9c779;color:#111;font-weight:bold;cursor:pointer;margin:6px 4px 6px 0}article{display:flex;gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}article img{width:100px;border-radius:5px}small{color:#bbb}#status{white-space:pre-wrap}button:disabled{opacity:.5}.check{display:flex;gap:10px;align-items:center}.check input{width:auto}.src{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;border-top:1px solid #444;padding:14px 0}.src img{width:120px;border-radius:6px}.src h3{margin:0 0 4px;font-size:18px}.src h3 a{color:#e9c779}.src p{margin:4px 0}.stats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.stats span{background:#111;border:1px solid #444;border-radius:99px;padding:3px 10px;font-size:13px}.err{color:#ff8a80}.desc{color:#ccc;font-size:14px;white-space:pre-wrap}details summary{cursor:pointer;color:#e9c779;font-size:14px}@media(max-width:560px){.src{grid-template-columns:1fr}}</style></head><body><main><h1>CMS CONTENT MANAGER 2.1</h1><p>THE CMS NETWORK / Television catalog studio</p><section><label for="key">YouTube Data API key (not saved)</label><input id="key" type="password" autocomplete="off"><label for="source">Playlists, channels or handles: one per line, as many as you want</label><textarea id="source" placeholder="https://www.youtube.com/playlist?list=PL...&#10;https://www.youtube.com/playlist?list=PL...&#10;https://youtube.com/@creator"></textarea><label for="series">Show name (optional, used when you scan a single source)</label><input id="series"><label for="minutes">Minimum minutes</label><input id="minutes" type="number" min="0" value="20"><label for="type">Content type</label><select id="type"><option value="all">All eligible videos</option><option value="live">Completed livestreams</option><option value="regular">Regular uploads</option></select><label for="group">Season grouping</label><select id="group"><option value="year">Calendar year</option><option value="25">25 episodes per season</option><option value="50">50 episodes per season</option><option value="none">Single season</option></select><label class="check"><input type="checkbox" id="keepOrder" checked> Keep each playlist's own order (otherwise oldest first)</label><label class="check"><input type="checkbox" id="autoShows" checked> Make each playlist or channel its own show</label><button id="scan">Scan</button><p id="status" role="status">Enter an API key to begin.</p></section><section id="sourcesBox" hidden><h2>Playlist and channel info</h2><button id="copyInfo">Copy info as text</button><div id="sources"></div></section><section><h2>Split Catalog</h2><label for="import">Import existing CMS JSON (replaces current workspace)</label><input type="file" id="import" accept=".json,application/json"><label for="showName">New show title</label><input id="showName" placeholder="Caught In The Act"><label for="genre">Genre / channel</label><input id="genre" placeholder="True Crime"><button id="createShow">Create show</button><label for="shows">Active show</label><select id="shows"></select><button id="assign">Assign selected videos</button><button id="release">Unassign selected</button><button id="showExport">Export active show</button><button id="exportAll">Export every show</button><button id="backup">Save workspace backup</button><p id="splitStatus" role="status"></p><label for="view">View</label><select id="view"><option value="all">All videos</option><option value="unassigned">Unassigned videos</option><option value="show">Active show</option></select></section><section><h2>Editorial review</h2><input id="filter" placeholder="Search titles (use | for several)"><button id="all">Select visible</button><button id="clear">Clear visible</button><button id="export">Export selected JSON</button><p id="count"></p><div id="results"></div></section><small>Public, processed, embeddable videos only. Review content rights before publication. Playback uses official YouTube embeds. This standalone tool does not upload videos or run background synchronization.</small></main><script>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CMS Content Manager 3.0</title><style>body{background:#101114;color:#eee;font:16px system-ui;margin:0}main{max-width:1000px;margin:auto;padding:24px}h1{color:#e9c779}section{background:#1d2026;padding:18px;border-radius:12px;margin:16px 0}label{display:block;margin:12px 0 5px}input,select,button,textarea{box-sizing:border-box;font:inherit;padding:12px;border-radius:7px;border:1px solid #555;background:#111;color:white}input:not([type=checkbox]),select,textarea{width:100%}textarea{min-height:110px;resize:vertical}button{background:#e9c779;color:#111;font-weight:bold;cursor:pointer;margin:6px 4px 6px 0}article{display:flex;gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}article img{width:100px;border-radius:5px}small{color:#bbb}#status{white-space:pre-wrap}button:disabled{opacity:.5}.check{display:flex;gap:10px;align-items:center}.check input{width:auto}.src{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;border-top:1px solid #444;padding:14px 0}.src img{width:120px;border-radius:6px}.src h3{margin:0 0 4px;font-size:18px}.src h3 a{color:#e9c779}.src p{margin:4px 0}.stats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.stats span{background:#111;border:1px solid #444;border-radius:99px;padding:3px 10px;font-size:13px}.err{color:#ff8a80}.desc{color:#ccc;font-size:14px;white-space:pre-wrap}details summary{cursor:pointer;color:#e9c779;font-size:14px}@media(max-width:560px){.src{grid-template-columns:1fr}}</style></head><body><main><h1>CMS CONTENT MANAGER 3.0</h1><p>THE CMS NETWORK / Television catalog studio</p><section><label for="key">YouTube Data API key (not saved)</label><input id="key" type="password" autocomplete="off"><label for="source">Playlists, channels or handles: one per line, as many as you want</label><textarea id="source" placeholder="https://www.youtube.com/playlist?list=PL...&#10;https://www.youtube.com/playlist?list=PL...&#10;https://youtube.com/@creator"></textarea><label for="series">Show name (optional, used when you scan a single source)</label><input id="series"><label for="minutes">Minimum minutes</label><input id="minutes" type="number" min="0" value="20"><label for="type">Content type</label><select id="type"><option value="all">All eligible videos</option><option value="live">Completed livestreams</option><option value="regular">Regular uploads</option></select><label for="group">Season grouping</label><select id="group"><option value="year">Calendar year</option><option value="25">25 episodes per season</option><option value="50">50 episodes per season</option><option value="none">Single season</option></select><label class="check"><input type="checkbox" id="keepOrder" checked> Keep each playlist's own order (otherwise oldest first)</label><label class="check"><input type="checkbox" id="autoShows" checked> Make each playlist or channel its own show</label><button id="scan">Scan</button><p id="status" role="status">Enter an API key to begin.</p></section><section><h2>Check the site for new episodes</h2><p>Uses the API key above. Reads every show already on CMS TV, checks its channel or playlist, and lists only the videos the site doesn't have yet. Each one is matched to its show, and the results download as one JSON file.</p><label for="site">Site address</label><input id="site" value="https://creativemindzsociety.com"><label for="days">Look back (days)</label><input id="days" type="number" min="1" max="3650" value="14"><small id="lastCheck"></small><label class="check"><input type="checkbox" id="movieSources"> Also check channels that only have movies on the site</label><button id="checkSite">Check every show on the site</button><button id="exportUpdate" disabled>Export update file</button><p id="ustatus" role="status"></p><details><summary>Can't reach the site? Load its files instead</summary><label for="tvFile">tv.json (public/tv.json in Cms-site)</label><input type="file" id="tvFile" accept=".json,application/json"><label for="rtFile">runtime.json (public/tv/runtime.json, optional: used to skip clips much shorter than a show's episodes)</label><input type="file" id="rtFile" accept=".json,application/json"></details></section><section id="sourcesBox" hidden><h2>Playlist and channel info</h2><button id="copyInfo">Copy info as text</button><div id="sources"></div></section><section><h2>Split Catalog</h2><label for="import">Import existing CMS JSON (replaces current workspace)</label><input type="file" id="import" accept=".json,application/json"><label for="showName">New show title</label><input id="showName" placeholder="Caught In The Act"><label for="genre">Genre / channel</label><input id="genre" placeholder="True Crime"><button id="createShow">Create show</button><label for="shows">Active show</label><select id="shows"></select><button id="assign">Assign selected videos</button><button id="release">Unassign selected</button><button id="showExport">Export active show</button><button id="exportAll">Export every show</button><button id="backup">Save workspace backup</button><p id="splitStatus" role="status"></p><label for="view">View</label><select id="view"><option value="all">All videos</option><option value="unassigned">Unassigned videos</option><option value="show">Active show</option></select></section><section><h2>Editorial review</h2><input id="filter" placeholder="Search titles (use | for several)"><button id="all">Select visible</button><button id="clear">Clear visible</button><button id="export">Export selected JSON</button><button id="remove">Remove selected</button><p id="count"></p><div id="results"></div></section><small>Public, processed, embeddable videos only. Review content rights before publication. Playback uses official YouTube embeds. This standalone tool does not upload videos or run background synchronization.</small></main><script>
 const $=id=>document.getElementById(id);
 let rows=[],chosen=new Set(),channelName='',shows=[],assignments=new Map(),sources=[];
-const status=s=>$('status').textContent=s;
+let statusEl='status';
+const status=s=>$(statusEl).textContent=s;
+const ustatus=s=>$('ustatus').textContent=s;
 const note=s=>$('splitStatus').textContent=s;
 
 async function api(endpoint,params){const u=new URL('https://www.googleapis.com/youtube/v3/'+endpoint);Object.entries({...params,key:$('key').value.trim()}).forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u);const j=await r.json();if(!r.ok)throw Error(j.error?.message||'API request failed');return j}
@@ -35,11 +37,12 @@ async function resolve(spec){
   const s=c.snippet,st=c.statistics||{};
   return{kind:'Channel uploads',playlistId:c.contentDetails.relatedPlaylists.uploads,title:s.title,creator:s.title,creatorChannelId:c.id,handle:s.customUrl||spec.handle||'',description:s.description||'',thumbnail:best(s.thumbnails),itemCount:num(st.videoCount),subscribers:st.hiddenSubscriberCount?null:num(st.subscriberCount),totalViews:num(st.viewCount),createdAt:s.publishedAt};
 }
-async function listItems(playlistId,label){
+async function listItems(playlistId,label,stopBefore){
+  /* stopBefore (ISO date): stop paging a newest-first uploads list once it reaches older videos */
   let token,out=[],seen=new Set(),pages=0;
   do{const j=await api('playlistItems',{part:'snippet,contentDetails',playlistId,maxResults:50,...(token?{pageToken:token}:{})});
     for(const x of j.items||[]){const id=x.contentDetails?.videoId;if(!id||seen.has(id))continue;seen.add(id);out.push({id,position:x.snippet?.position??out.length,addedAt:x.snippet?.publishedAt||''})}
-    token=j.nextPageToken;status(label+': '+out.length+' videos found ('+(++pages)+' pages)…')}while(token);
+    token=j.nextPageToken;status(label+': '+out.length+' videos found ('+(++pages)+' pages)…')}while(token&&!(stopBefore&&out.length&&out[out.length-1].addedAt<stopBefore));
   return out;
 }
 async function details(ids,label){
@@ -67,6 +70,7 @@ function record(v,info,item){
 
 $('scan').onclick=async()=>{
   if(rows.length&&!confirm('Replace current workspace? Export a backup first.'))return;
+  statusEl='status';
   if(!$('key').value.trim())return status('API key required.');
   const min=Number($('minutes').value);if(!Number.isFinite(min)||min<0)return status('Enter a valid minimum duration.');
   const list=[...new Set($('source').value.split(/[\s,]+/).map(x=>x.trim()).filter(Boolean))];
@@ -108,6 +112,8 @@ function sourceText(s){
   if(s.error)return s.url+'\n  Couldn’t read: '+s.error;
   const sk=Object.entries(s.skipped).map(([k,v])=>v+' '+k.toLowerCase()).join(', ');
   return [s.title+' ('+s.kind+')','  By: '+s.creator,'  Link: '+s.url,
+    s.onSite?'  On the site: '+s.onSite.join(', '):'',
+    s.window?'  Videos in the last '+s.window+' days: '+s.found+' • New: '+s.eligible+(sk?' • Skipped: '+sk:''):
     '  Videos: '+s.found+(s.itemCount!=null&&s.itemCount!==s.found?' (YouTube lists '+s.itemCount+')':'')+' • Added: '+s.eligible+(sk?' • Skipped: '+sk:''),
     '  Runtime: '+runtime(s.runtime)+(s.first?' • Uploaded '+s.first.slice(0,10)+' to '+s.last.slice(0,10):''),
     s.subscribers!=null?'  Subscribers: '+fmt(s.subscribers)+' • Channel views: '+fmt(s.totalViews):'',
@@ -116,6 +122,7 @@ function sourceText(s){
 function renderSources(){
   const root=$('sources');root.replaceChildren();$('sourcesBox').hidden=!sources.length;
   for(const s of sources){
+    if(s.quiet)continue; /* site check: nothing new from this source */
     const card=document.createElement('div');card.className='src';
     const img=document.createElement('img');img.alt='';if(s.thumbnail)img.src=s.thumbnail;
     const body=document.createElement('div');
@@ -123,7 +130,8 @@ function renderSources(){
     if(s.error){const p=document.createElement('p');p.className='err';p.textContent='Couldn’t read this one: '+s.error;body.append(p);card.append(document.createElement('div'),body);root.append(card);continue}
     const by=document.createElement('p');by.textContent=s.kind+' • by '+s.creator+(s.createdAt?' • since '+s.createdAt.slice(0,10):'');body.append(by);
     const stats=document.createElement('div');stats.className='stats';
-    const chips=[s.found+' videos'+(s.itemCount!=null&&s.itemCount!==s.found?' (YouTube lists '+s.itemCount+')':''),s.eligible+' added',runtime(s.runtime)+' total'];
+    if(s.onSite){const p=document.createElement('p');p.textContent='On the site: '+s.onSite.join(', ');body.append(p)}
+    const chips=s.window?[s.found+' videos in the last '+s.window+' days',s.eligible+' new',runtime(s.runtime)+' new runtime']:[s.found+' videos'+(s.itemCount!=null&&s.itemCount!==s.found?' (YouTube lists '+s.itemCount+')':''),s.eligible+' added',runtime(s.runtime)+' total'];
     if(s.first)chips.push(s.first.slice(0,10)+' → '+s.last.slice(0,10));
     if(s.subscribers!=null)chips.push(fmt(s.subscribers)+' subscribers');
     if(s.totalViews!=null)chips.push(fmt(s.totalViews)+' channel views');
@@ -139,11 +147,17 @@ $('copyInfo').onclick=async()=>{const t=sources.map(sourceText).join('\n\n');try
 /* ---------- review list ---------- */
 function visible(){return rows.filter(v=>{const q=$('filter').value.toLowerCase().split('|').map(x=>x.trim()).filter(Boolean);return (!q.length||q.some(x=>v.title.toLowerCase().includes(x)))&&($('view').value==='all'||($('view').value==='unassigned'?!assignments.has(v.id):assignments.get(v.id)===$('shows').value))})}
 function render(){$('count').textContent=`${chosen.size} selected / ${rows.length} eligible`;const root=$('results');root.replaceChildren();for(const v of visible()){const a=document.createElement('article'),c=document.createElement('input');c.type='checkbox';c.checked=chosen.has(v.id);c.onchange=()=>{c.checked?chosen.add(v.id):chosen.delete(v.id);$('count').textContent=`${chosen.size} selected / ${rows.length} eligible`};const img=document.createElement('img');img.src=v.thumbnail;img.loading='lazy';const d=document.createElement('div'),link=document.createElement('a');link.href='https://www.youtube.com/watch?v='+v.id;link.target='_blank';link.rel='noopener';link.style.color='white';link.textContent=(v.playlistPosition?'#'+v.playlistPosition+' ':'')+v.title;const meta=document.createElement('small');meta.textContent=`${(v.publishedAt||'').slice(0,10)} • ${Math.floor(v.durationSeconds/60)} min • ${v.creator}${v.viewCount!=null?' • '+fmt(v.viewCount)+' views':''} • ${shows.find(s=>s.id===assignments.get(v.id))?.name||'Unassigned'}`;d.append(link,document.createElement('br'),meta);a.append(c,img,d);root.append(a)}}
+$('remove').onclick=()=>{if(!chosen.size)return status('Select videos to remove first.');const n=chosen.size;rows=rows.filter(v=>!chosen.has(v.id));for(const id of chosen)assignments.delete(id);chosen.clear();refresh();render();$('exportUpdate').disabled=!rows.length;note(n+' video'+(n===1?'':'s')+' removed from this workspace.')};
 $('filter').oninput=render;$('all').onclick=()=>{visible().forEach(v=>chosen.add(v.id));render()};$('clear').onclick=()=>{visible().forEach(v=>chosen.delete(v.id));render()};
 
 /* ---------- export ---------- */
-function seasonsOf(selected){const groups=new Map(),g=$('group').value;selected.forEach((v,i)=>{const k=g==='year'?(v.publishedAt||'Unknown').slice(0,4):g==='none'?'1':String(Math.floor(i/Number(g))+1);if(!groups.has(k))groups.set(k,[]);const a=groups.get(k);a.push({...v,episodeNumber:a.length+1})});return [...groups].map(([label,episodes],i)=>({seasonNumber:i+1,label,episodes}))}
-function catalog(s,selected){return {schemaVersion:1,curatedBy:'THE CMS NETWORK',seriesTitle:s.name,genre:s.genre||'',description:s.desc||'',creator:s.creator||'',sourceUrl:s.sourceUrl||'',playlistId:s.playlistId||'',exportedAt:new Date().toISOString(),seasons:seasonsOf(selected)}}
+function seasonsOf(selected,s){const groups=new Map(),g=$('group').value;selected.forEach((v,i)=>{const k=s?.siteShowId?(s.years?(v.publishedAt||'Unknown').slice(0,4):s.lastSeason):g==='year'?(v.publishedAt||'Unknown').slice(0,4):g==='none'?'1':String(Math.floor(i/Number(g))+1);if(!groups.has(k))groups.set(k,[]);const a=groups.get(k);a.push({...v,episodeNumber:a.length+1})});return [...groups].map(([label,episodes],i)=>({seasonNumber:i+1,label,episodes}))}
+function catalog(s,selected){
+  /* a site show from "Check every show" holds new episodes only: oldest first, in the show's own season style, marked as an update */
+  if(s.siteShowId)selected=[...selected].sort((a,b)=>a.publishedAt.localeCompare(b.publishedAt));
+  return {schemaVersion:1,curatedBy:'THE CMS NETWORK',seriesTitle:s.name,genre:s.genre||'',description:s.desc||'',creator:s.creator||'',sourceUrl:s.sourceUrl||'',playlistId:s.playlistId||'',
+    ...(s.siteShowId?{update:true,siteShowId:s.siteShowId,newEpisodes:selected.length}:{}),exportedAt:new Date().toISOString(),seasons:seasonsOf(selected,s)}}
+const showFile=s=>fileName((s.siteShowId?'update ':'')+s.name);
 function download(data,name){const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 const fileName=n=>(n||'cms-catalog').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')+'.json';
 $('export').onclick=()=>{const selected=rows.filter(v=>chosen.has(v.id));if(!selected.length)return status('Select at least one episode.');
@@ -159,8 +173,96 @@ $('createShow').onclick=()=>{const name=$('showName').value.trim();if(!name)retu
 $('assign').onclick=()=>{const id=$('shows').value;if(!id||!chosen.size)return note('Create a show and select videos first.');let skipped=0;for(const v of chosen){if(assignments.has(v)&&assignments.get(v)!==id){skipped++;continue}assignments.set(v,id)}chosen.clear();refresh();render();if(skipped)note(skipped+' already assigned videos skipped. Unassign first to move them.')};
 $('release').onclick=()=>{for(const id of chosen)assignments.delete(id);chosen.clear();refresh();render()};
 $('shows').onchange=$('view').onchange=()=>{chosen.clear();render()};
-$('showExport').onclick=()=>{const s=shows.find(s=>s.id===$('shows').value);if(!s)return note('Create a show first.');const selected=rows.filter(v=>assignments.get(v.id)===s.id);if(!selected.length)return note('Assign videos first.');download(catalog(s,selected),fileName(s.name))};
-$('exportAll').onclick=()=>{const ready=shows.map(s=>[s,rows.filter(v=>assignments.get(v.id)===s.id)]).filter(([,v])=>v.length);if(!ready.length)return note('No shows with videos yet.');ready.forEach(([s,v],i)=>setTimeout(()=>download(catalog(s,v),fileName(s.name)),i*700));note('Downloading '+ready.length+' show file'+(ready.length===1?'':'s')+'. If your browser asks, allow multiple downloads.')};
+$('showExport').onclick=()=>{const s=shows.find(s=>s.id===$('shows').value);if(!s)return note('Create a show first.');const selected=rows.filter(v=>assignments.get(v.id)===s.id);if(!selected.length)return note('Assign videos first.');download(catalog(s,selected),showFile(s))};
+$('exportAll').onclick=()=>{const ready=shows.map(s=>[s,rows.filter(v=>assignments.get(v.id)===s.id)]).filter(([,v])=>v.length);if(!ready.length)return note('No shows with videos yet.');ready.forEach(([s,v],i)=>setTimeout(()=>download(catalog(s,v),showFile(s)),i*700));note('Downloading '+ready.length+' show file'+(ready.length===1?'':'s')+'. If your browser asks, allow multiple downloads.')};
 $('backup').onclick=()=>download({...catalog({name:channelName||$('series').value,genre:''},rows),workspaceShows:shows,workspaceAssignments:[...assignments],workspaceSources:sources},'cms-workspace.json');
+/* ---------- check the site for new episodes ---------- */
+const LAST='cmsLastSiteCheck';let siteFiles={};
+function showLast(){let t=null;try{t=localStorage.getItem(LAST)}catch(_){}$('lastCheck').textContent=t?'Last check: '+new Date(t).toLocaleString()+(d=>d<1?' (today)':' ('+d+(d===1?' day':' days')+' ago)')(Math.floor((Date.now()-new Date(t))/864e5)):''}
+function normUrl(u){u=(u||'').trim();try{const x=new URL(/^https?:/i.test(u)?u:'https://'+u);const list=x.searchParams.get('list');if(list)return'list:'+list;const p=x.pathname.split('/').filter(Boolean);if(p[0]?.startsWith('@'))return'h:'+decodeURIComponent(p[0]).toLowerCase();if(p[0]==='channel'&&p[1])return'c:'+p[1]}catch(_){}return'u:'+u.toLowerCase()}
+const words=t=>' '+(t||'').toLowerCase().replace(/&/g,' and ').replace(/[’']/g,'').replace(/\([^)]*\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim()+' ';
+const bump=(src,why)=>src.skipped[why]=(src.skipped[why]||0)+1;
+async function getJson(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+async function siteData(){
+  const base=$('site').value.trim().replace(/\/+$/,'');let tv=siteFiles.tv,rt=siteFiles.rt;
+  if(!tv){try{tv=await getJson(base+'/tv.json')}catch(e){throw Error('Couldn’t read '+base+'/tv.json from this page ('+e.message+'). Open “Can’t reach the site?” below and load tv.json from the Cms-site repo instead.')}}
+  if(!rt){try{rt=await getJson(base+'/tv/runtime.json')}catch(_){rt={}}}
+  if(!Array.isArray(tv?.series))throw Error('That tv.json has no series list.');
+  return{tv,rt:rt&&typeof rt==='object'?rt:{}};
+}
+function siteShow(s){const se=s.seasons||[],last=se[se.length-1]||{};
+  return{id:'site-'+s.id,siteShowId:s.id,name:s.title,genre:s.row||s.genre||'',sourceUrl:s.channel||'',creator:s.creator||'',desc:s.desc||'',playlistId:'',
+    years:se.length>0&&se.every(x=>/^\d{4}$/.test(String(x.name||''))),lastSeason:String(last.name||('Season '+(last.n||1)))}}
+function shortest(s,rt,fallback){/* skip clips much shorter than the show's own episodes; never let a YouTube Short through */
+  const d=(s.seasons||[]).flatMap(x=>x.eps||[]).map(e=>Number(rt[e.v])).filter(x=>x>0);
+  return d.length?Math.max(61,Math.floor(Math.min(...d)*0.5)):Math.max(61,fallback)}
+async function pickFile(input,key){const f=input.files[0];if(!f)return;try{siteFiles[key]=JSON.parse(await f.text());ustatus('Loaded '+f.name+'. Press Check every show on the site.')}catch(_){siteFiles[key]=undefined;ustatus(f.name+' isn’t valid JSON.')}}
+$('tvFile').onchange=e=>pickFile(e.target,'tv');$('rtFile').onchange=e=>pickFile(e.target,'rt');
+
+$('checkSite').onclick=async()=>{
+  if(rows.length&&!confirm('Replace current workspace? Export a backup first.'))return;
+  if(!$('key').value.trim())return ustatus('Enter the YouTube API key at the top first.');
+  const days=Number($('days').value);if(!(days>=1&&days<=3650))return ustatus('Enter how many days to look back (1 or more).');
+  const cutoff=new Date(Date.now()-days*864e5).toISOString(),minMin=Math.max(0,Number($('minutes').value)||0);
+  statusEl='ustatus';$('checkSite').disabled=true;$('exportUpdate').disabled=true;
+  rows=[];chosen.clear();shows=[];assignments.clear();sources=[];refresh();render();renderSources();
+  try{
+    ustatus('Reading the site’s catalog…');
+    const {tv,rt}=await siteData();
+    const known=new Set(),groups=new Map();
+    for(const s of tv.series){for(const se of s.seasons||[])for(const e of se.eps||[])if(e.v)known.add(e.v);
+      if(!s.channel)continue;const k=normUrl(s.channel);if(!groups.has(k))groups.set(k,{url:s.channel,shows:[]});groups.get(k).shows.push(s)}
+    const plan=[...groups.values()].filter(g=>$('movieSources').checked||g.shows.some(s=>s.type!=='movie'));
+    if(!plan.length)throw Error('No show sources found in tv.json.');
+    const byId=new Map();let n=0;
+    for(const g of plan){
+      const label='Source '+(++n)+' of '+plan.length;
+      const src={url:g.url,error:'',found:0,eligible:0,skipped:{},runtime:0,first:'',last:'',showId:'',window:days,onSite:g.shows.map(s=>s.title)};sources.push(src);
+      try{
+        Object.assign(src,await resolve(parseSource(g.url)));
+        const uploads=src.kind!=='Playlist';
+        const items=(await listItems(src.playlistId,label+' ('+src.title+')',uploads?cutoff:null)).filter(x=>x.addedAt>=cutoff);
+        src.found=items.length;
+        const fresh=items.filter(x=>known.has(x.id)?(bump(src,'Already on the site'),false):true);
+        const vids=fresh.length?await details(fresh.map(x=>x.id),label+' ('+src.title+')'):new Map();
+        const targets=g.shows.filter(s=>s.type!=='movie').map(s=>({s,key:words(s.title),min:shortest(s,rt,minMin*60)}));
+        const floor=targets.length?Math.min(...targets.map(t=>t.min)):Math.max(61,minMin*60);
+        const mine=[];
+        for(const it of fresh){
+          const v=vids.get(it.id),why=skipReason(v,0,'all');if(why){bump(src,why);continue}
+          if(byId.has(it.id)){bump(src,'Already in an earlier source');continue}
+          const vt=words(v.snippet.title);
+          const t=targets.length===1?targets[0]:targets.filter(x=>vt.includes(x.key)).sort((a,b)=>b.key.length-a.key.length)[0];
+          const d=seconds(v.contentDetails.duration);
+          if(d<(t?t.min:floor)){bump(src,t?'Much shorter than '+t.s.title+' episodes':'Too short (clip or Short)');continue}
+          const r=record(v,src,it);r.sourceUrl=g.url;r.matchedShow=t?t.s.title:'';byId.set(r.id,r);mine.push(r);
+          if(t){let sh=shows.find(x=>x.siteShowId===t.s.id);if(!sh){sh=siteShow(t.s);shows.push(sh)}assignments.set(r.id,sh.id)}
+        }
+        if(mine.length)for(const t of targets)if(!shows.some(x=>x.siteShowId===t.s.id))shows.push(siteShow(t.s)); /* so unmatched videos can be assigned */
+        mine.sort((a,b)=>a.publishedAt.localeCompare(b.publishedAt));rows.push(...mine);
+        src.eligible=mine.length;src.runtime=mine.reduce((t,v)=>t+v.durationSeconds,0);src.first=mine[0]?.publishedAt||'';src.last=mine[mine.length-1]?.publishedAt||'';
+      }catch(e){src.error=e.message}
+      src.quiet=!src.error&&!src.eligible;renderSources();
+    }
+    try{localStorage.setItem(LAST,new Date().toISOString())}catch(_){}
+    channelName='CMS TV update';$('view').value='all';showLast();refresh();render();
+    const bad=sources.filter(s=>s.error).length,quiet=sources.filter(s=>s.quiet).length,loose=rows.filter(v=>!assignments.has(v.id)).length;
+    $('exportUpdate').disabled=!rows.length;
+    ustatus('Checked '+(plan.length-bad)+' show source'+(plan.length-bad===1?'':'s')+' for the last '+days+' day'+(days===1?'':'s')+': '+rows.length+' new video'+(rows.length===1?'':'s')+(rows.length?' ('+(rows.length-loose)+' matched to a show'+(loose?', '+loose+(loose===1?' needs':' need')+' a show: View → Unassigned videos':'')+')':'')+'. '+quiet+' source'+(quiet===1?' had':'s had')+' nothing new.'+(bad?' '+bad+' couldn’t be read (see the cards below).':'')+(rows.length?' Review the list below (Remove selected drops anything you don’t want), then press Export update file.':''));
+  }catch(e){ustatus('Check failed: '+e.message)}finally{$('checkSite').disabled=false;statusEl='status'}
+};
+function updateFile(){
+  const out={schemaVersion:1,kind:'cms-tv-update',curatedBy:'THE CMS NETWORK',checkedAt:new Date().toISOString(),site:$('site').value.trim(),lookbackDays:Number($('days').value),
+    note:'New episodes only. Add each show’s episodes to its existing catalog in tools/master_catalogs, then run merge_master.py and build_live.py. Never replace a full catalog with this file.',
+    shows:[],needsShow:[],errors:sources.filter(s=>s.error).map(s=>({sourceUrl:s.url,error:s.error}))};
+  for(const s of shows){const v=rows.filter(r=>assignments.get(r.id)===s.id);if(v.length)out.shows.push(catalog(s,v))}
+  const loose=rows.filter(r=>!assignments.has(r.id));
+  for(const src of sources){const v=loose.filter(r=>r.sourceUrl===src.url);if(v.length)out.needsShow.push({sourceUrl:src.url,channel:src.title||'',showsOnSite:src.onSite||[],episodes:v})}
+  out.totals={shows:out.shows.length,newEpisodes:out.shows.reduce((t,s)=>t+s.newEpisodes,0),needsShow:loose.length,errors:out.errors.length};
+  return out;
+}
+$('exportUpdate').onclick=()=>{if(!rows.length)return ustatus('Run the check first.');const f=updateFile();download(f,'cms-tv-update-'+new Date().toISOString().slice(0,10)+'.json');
+  ustatus('Downloaded: '+f.totals.newEpisodes+' new episode'+(f.totals.newEpisodes===1?'':'s')+' across '+f.totals.shows+' show'+(f.totals.shows===1?'':'s')+(f.totals.needsShow?', plus '+f.totals.needsShow+(f.totals.needsShow===1?' that still needs':' that still need')+' a show':'')+'.')};
+showLast();
 refresh();
 </script></body></html>
