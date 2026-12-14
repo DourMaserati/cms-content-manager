@@ -1,5 +1,5 @@
 # cms-content-manager
-CMS Network YouTube Content Importer (CMS Content Manager 3.0)
+CMS Network YouTube Content Importer (CMS Content Manager 3.1)
 
 Open `index.html` in a browser (`Content.html` is an identical copy) and enter a YouTube Data API key. The key is never saved.
 
