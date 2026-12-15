@@ -2,23 +2,36 @@
 details.more>summary{font-size:17px;padding:6px 0}details.more[open]>summary{margin-bottom:8px}
 .probe{position:fixed;right:0;bottom:0;width:200px;height:112px;opacity:.01;pointer-events:none;z-index:-1}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:rgba(16,17,20,.96);border-top:1px solid #333;backdrop-filter:blur(8px)}
-#dock[hidden]{display:none}#dock span{font-size:14px;color:#ddd}#dock button{margin:0;white-space:nowrap}
+#dock[hidden]{display:none}
+.modes{display:flex;gap:8px;margin:14px 0 4px}.modes button{flex:1;margin:0;background:#1b1c21;color:#ddd;border:1px solid #333}.modes button[aria-pressed=true]{background:#e9c779;color:#111;border-color:#e9c779}
+body.sc .yt{display:none!important}body:not(.sc) .scm{display:none!important}
+.track{display:flex;gap:12px;align-items:flex-start;border-top:1px solid #2a2b30;padding:12px 0}.track img{width:72px;height:72px;object-fit:cover;border-radius:6px;flex:none;background:#222}
+.track .info{flex:1;min-width:0}.track b{display:block}.track small{color:#aaa;display:block;margin-top:2px}.track select{margin-top:8px;width:100%}.track a{color:#e9c779}
+.chip{display:inline-block;background:#24252b;border-radius:99px;padding:2px 9px;margin:4px 6px 0 0;font-size:12px;color:#ccc}#dock span{font-size:14px;color:#ddd}#dock button{margin:0;white-space:nowrap}
 article input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:#e9c779}article a{word-break:break-word}
 @media(max-width:640px){main{padding:14px 12px calc(96px + env(safe-area-inset-bottom))}h1{font-size:24px;margin:8px 0 2px}section{padding:14px;margin:12px 0}
  section>button,details>button,#linkBox button,#checkBox button{width:100%;min-height:50px;margin:6px 0}article{align-items:flex-start}article img{width:84px}
- input,select,textarea{font-size:16px}#dock button{flex:1}}</style></head><body><main><h1>CMS CONTENT MANAGER 3.2</h1><p>THE CMS NETWORK / Television catalog studio</p>
-<section id="checkBox"><h2>Check the site for new episodes</h2><p class="hint">Reads every show on CMS TV, checks its YouTube channel or playlist, and lists only the videos the site doesn't have yet, each matched to its show. <b>No API key needed</b>: without one, each channel's 15 newest uploads are checked (check busy channels every few days). With a key it can look further back.</p>
+ input,select,textarea{font-size:16px}#dock button{flex:1}}</style></head><body><main><h1>CMS CONTENT MANAGER 3.3</h1><p>THE CMS NETWORK / Television and radio catalog studio</p>
+<div class="modes" role="group" aria-label="What to manage"><button type="button" id="modeYt" aria-pressed="true">YouTube → CMS TV</button><button type="button" id="modeSc" aria-pressed="false">SoundCloud → CMS Radio</button></div>
+<section class="scm" id="scApp"><h2>Find new music for CMS Radio</h2><p class="hint">No key needed. List SoundCloud artists and playlists you follow; Check reads them through SoundCloud's own player and lists the tracks CMS Radio doesn't have yet (anything already on a station is skipped). Pick a station for each one, then add them to that station's SoundCloud playlist: tap a track to open it in SoundCloud and use <b>Add to playlist</b>, or send the exported list to Malik to add.</p>
+<label for="scSources">SoundCloud artists and playlists, one per line (saved on this device)</label><textarea id="scSources" placeholder="https://soundcloud.com/artist-name&#10;https://soundcloud.com/label/sets/playlist"></textarea>
+<label for="scDays">Look back (days)</label><input id="scDays" type="number" inputmode="numeric" min="1" max="3650" value="30">
+<button id="scCheck">Check for new music</button><p id="scStatus" role="status"></p>
+<div id="scList"></div>
+<div id="scActions" hidden><button id="scCopy">Copy list (by station, with links)</button><button id="scExport">Export list for Malik</button><button id="scClear">Clear the list</button></div></section>
+
+<section class="yt" id="checkBox"><h2>Check the site for new episodes</h2><p class="hint">Reads every show on CMS TV, checks its YouTube channel or playlist, and lists only the videos the site doesn't have yet, each matched to its show. <b>No API key needed</b>: without one, each channel's 15 newest uploads are checked (check busy channels every few days). With a key it can look further back.</p>
 <label for="key">YouTube Data API key (optional, never saved)</label><input id="key" type="password" autocomplete="off" placeholder="Leave empty to check without a key">
 <label for="site">Site address</label><input id="site" value="https://creativemindzsociety.com"><label for="days">Look back (days)</label><input id="days" type="number" inputmode="numeric" min="1" max="3650" value="14"><small id="lastCheck"></small><label class="check"><input type="checkbox" id="movieSources"> Also check channels whose shows on the site are only movies, or play straight from a YouTube playlist (those update themselves)</label><button id="checkSite">Check every show on the site</button><button id="exportUpdate" disabled>Export update file</button><p id="ustatus" role="status"></p><details><summary>Can't reach the site? Load its files instead</summary><label for="tvFile">tv.json (public/tv.json in Cms-site)</label><input type="file" id="tvFile" accept=".json,application/json"><label for="rtFile">runtime.json (public/tv/runtime.json, optional: used to skip clips much shorter than a show's episodes)</label><input type="file" id="rtFile" accept=".json,application/json"></details></section>
-<section id="linkBox"><h2>Add videos by link</h2><p class="hint">No key needed. Paste one or more YouTube video links (one per line), pick the show, and they join the list below with their running time, title and upload date read from YouTube. They go in the same update file.</p><label for="links">Video links</label><textarea id="links" placeholder="https://youtu.be/...&#10;https://www.youtube.com/watch?v=..."></textarea><label for="linkShow">Show</label><select id="linkShow"><option value="">Loading the site’s shows…</option></select><label for="linkDate">Upload date, if YouTube doesn't say (decides the season for shows split by year)</label><input id="linkDate" type="date"><button id="addLinks">Add to the list</button><p id="lstatus" role="status"></p></section>
-<section id="sourcesBox" hidden><h2>Playlist and channel info</h2><button id="copyInfo">Copy info as text</button><div id="sources"></div></section>
-<section><h2>Review</h2><input id="filter" placeholder="Search titles (use | for several)"><button id="all">Select visible</button><button id="clear">Clear visible</button><button id="remove">Remove selected</button><button id="export">Export selected JSON</button><p id="count"></p><div id="results"></div></section>
-<section><h2>Shows</h2><p class="hint">Move selected videos to a show (unassigned ones go in the update file as “needs a show”).</p><label for="shows">Active show</label><select id="shows"></select><button id="assign">Assign selected videos</button><button id="release">Unassign selected</button><label for="view">View</label><select id="view"><option value="all">All videos</option><option value="unassigned">Unassigned videos</option><option value="show">Active show</option></select><p id="splitStatus" role="status"></p></section>
-<details class="more"><summary>More tools: scan playlists or channels for a new show, catalogs and backups</summary>
+<section class="yt" id="linkBox"><h2>Add videos by link</h2><p class="hint">No key needed. Paste one or more YouTube video links (one per line), pick the show, and they join the list below with their running time, title and upload date read from YouTube. They go in the same update file.</p><label for="links">Video links</label><textarea id="links" placeholder="https://youtu.be/...&#10;https://www.youtube.com/watch?v=..."></textarea><label for="linkShow">Show</label><select id="linkShow"><option value="">Loading the site’s shows…</option></select><label for="linkDate">Upload date, if YouTube doesn't say (decides the season for shows split by year)</label><input id="linkDate" type="date"><button id="addLinks">Add to the list</button><p id="lstatus" role="status"></p></section>
+<section class="yt" id="sourcesBox" hidden><h2>Playlist and channel info</h2><button id="copyInfo">Copy info as text</button><div id="sources"></div></section>
+<section class="yt"><h2>Review</h2><input id="filter" placeholder="Search titles (use | for several)"><button id="all">Select visible</button><button id="clear">Clear visible</button><button id="remove">Remove selected</button><button id="export">Export selected JSON</button><p id="count"></p><div id="results"></div></section>
+<section class="yt"><h2>Shows</h2><p class="hint">Move selected videos to a show (unassigned ones go in the update file as “needs a show”).</p><label for="shows">Active show</label><select id="shows"></select><button id="assign">Assign selected videos</button><button id="release">Unassign selected</button><label for="view">View</label><select id="view"><option value="all">All videos</option><option value="unassigned">Unassigned videos</option><option value="show">Active show</option></select><p id="splitStatus" role="status"></p></section>
+<details class="more yt"><summary>More tools: scan playlists or channels for a new show, catalogs and backups</summary>
 <section><h2>Scan playlists or channels</h2><p class="hint">Without a key, a scan reads up to the first 200 videos of each playlist or channel through the YouTube player (slower: about a second per video).</p><label for="source">Playlists, channels or handles: one per line, as many as you want</label><textarea id="source" placeholder="https://www.youtube.com/playlist?list=PL...&#10;https://www.youtube.com/playlist?list=PL...&#10;https://youtube.com/@creator"></textarea><label for="series">Show name (optional, used when you scan a single source)</label><input id="series"><label for="minutes">Minimum minutes</label><input id="minutes" type="number" inputmode="numeric" min="0" value="20"><label for="type">Content type</label><select id="type"><option value="all">All eligible videos</option><option value="live">Completed livestreams</option><option value="regular">Regular uploads</option></select><label for="group">Season grouping</label><select id="group"><option value="year">Calendar year</option><option value="25">25 episodes per season</option><option value="50">50 episodes per season</option><option value="none">Single season</option></select><label class="check"><input type="checkbox" id="keepOrder" checked> Keep each playlist's own order (otherwise oldest first)</label><label class="check"><input type="checkbox" id="autoShows" checked> Make each playlist or channel its own show</label><button id="scan">Scan</button><p id="status" role="status">Paste playlists or channels, then Scan.</p></section>
 <section><h2>Catalogs</h2><label for="import">Import existing CMS JSON (replaces current workspace)</label><input type="file" id="import" accept=".json,application/json"><label for="showName">New show title</label><input id="showName" placeholder="Caught In The Act"><label for="genre">Genre / channel</label><input id="genre" placeholder="True Crime"><button id="createShow">Create show</button><button id="showExport">Export active show</button><button id="exportAll">Export every show</button><button id="backup">Save workspace backup</button></section></details>
 <small>Public, processed, embeddable videos only. Review content rights before publication. Playback uses official YouTube embeds. This tool does not upload videos or run background synchronization; it only reads public YouTube information and downloads files.</small></main>
-<div id="dock" hidden><span id="dockCount"></span><button id="dockExport">Export update file</button></div>
+<div id="dock" class="yt" hidden><span id="dockCount"></span><button id="dockExport">Export update file</button></div>
 <script>
 const $=id=>document.getElementById(id);
 let rows=[],chosen=new Set(),channelName='',shows=[],assignments=new Map(),sources=[];
@@ -426,6 +439,89 @@ $('dockExport').onclick=()=>$('exportUpdate').click();
 /* opened from the CMS site itself (e.g. creativemindzsociety.com/manager/): read that site */
 if(/^https?:$/.test(location.protocol)&&/(^|\.)creativemindzsociety\.com$|\.workers\.dev$|^(localhost|127\.0\.0\.1)$/.test(location.hostname))$('site').value=location.origin;
 $('site').addEventListener('change',()=>{siteFiles={};siteCache=null;siteSeries=null;loadShows()});
+/* ---------- SoundCloud → CMS Radio (no key) ----------
+   CMS Radio's stations play the cms-radio SoundCloud playlists listed in the site's radio.json (SoundCloud's
+   player only keeps playing on its own inside a SoundCloud playlist, so that's where tracks have to go).
+   This reads artists and playlists through SoundCloud's official embedded player (the same one the radio
+   uses), lists tracks not on any station yet, and makes a list to add to those playlists. */
+const scSay=t=>$('scStatus').textContent=t;
+let scApiP=null,scRows=[],scStations=[];
+const scStore=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+const scLoad=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
+let scSkipped=new Set(scLoad('cmsScSkipped',[]));
+function scApi(){if(!scApiP)scApiP=new Promise((res,rej)=>{if(window.SC&&SC.Widget)return res();const sc=document.createElement('script');sc.src='https://w.soundcloud.com/player/api.js';sc.onload=res;sc.onerror=()=>{scApiP=null;rej(Error('SoundCloud didn’t load (offline, or this WiFi blocks it?)'))};document.head.append(sc)});return scApiP}
+const scUrl=u=>{u=(u||'').trim();if(!u)return'';if(!/^https?:/i.test(u))u='https://'+u;try{const x=new URL(u);const h=x.hostname.replace(/^(www|m)\./,'');if(h!=='soundcloud.com'&&h!=='on.soundcloud.com')return'';x.hostname='soundcloud.com';x.search='';x.hash='';return x.toString().replace(/\/+$/,'')}catch(_){return''}};
+/* every track behind a SoundCloud link (artist, playlist, track), read by the official player */
+async function scTracks(url,idsOnly){
+  await scApi();
+  const f=document.createElement('iframe');f.className='probe';f.allow='autoplay';f.setAttribute('aria-hidden','true');
+  f.src='https://w.soundcloud.com/player/?url='+encodeURIComponent(url)+'&auto_play=false&visual=false&show_artwork=false';
+  document.body.append(f);
+  try{const W=SC.Widget(f);
+    await new Promise((res,rej)=>{const t=setTimeout(()=>rej(Error('SoundCloud didn’t answer')),25000);
+      W.bind(SC.Widget.Events.READY,()=>{clearTimeout(t);res()});W.bind(SC.Widget.Events.ERROR,()=>{clearTimeout(t);rej(Error('SoundCloud couldn’t open that link'))})});
+    let list=[];
+    for(let i=0;i<14;i++){list=await new Promise(r=>W.getSounds(x=>r(x||[])));if(list.length&&(idsOnly||list.every(x=>x&&x.title)))break;await sleep(2000)} /* the player fills in track details a few at a time */
+    return list.filter(x=>x&&x.id&&(idsOnly||x.title))}
+  finally{f.remove()}}
+function scRecord(x,src){const art=(x.artwork_url||x.user?.avatar_url||'').replace('-large.','-t300x300.');
+  return{id:String(x.id),title:String(x.title),artist:String(x.user?.username||''),artistUrl:String(x.user?.permalink_url||''),url:String(x.permalink_url||''),
+    duration:Math.round((x.duration||x.full_duration||0)/1000),date:String(x.display_date||x.release_date||x.created_at||''),art,genre:String(x.genre||''),plays:x.playback_count??null,source:src}}
+async function scLoadStations(){const r=await fetch(apiBase()+'/radio.json',{cache:'no-store'});if(!r.ok)throw Error('Couldn’t read the site’s radio stations');const cfg=await r.json();
+  return(cfg.stations||[]).filter(x=>x&&/^https:\/\/soundcloud\.com\//.test(x.playlist||'')).map(x=>({id:String(x.id),name:String(x.name),genre:String(x.genre||''),playlist:String(x.playlist)}))}
+const scGuess=t=>{const g=(t.genre+' '+t.title).toLowerCase();const rnb=scStations.find(s=>/r&b|rnb|soul/i.test(s.genre));return(rnb&&/r&b|rnb|soul|slow ?jam|love song/.test(g))?rnb.id:(scStations[0]?.id||'')};
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function scRender(){
+  const box=$('scList');box.replaceChildren();$('scActions').hidden=!scRows.length;
+  for(const t of scRows){const row=document.createElement('div');row.className='track';
+    const img=document.createElement('img');img.alt='';img.loading='lazy';if(/^https:\/\//.test(t.art))img.src=t.art;
+    const info=document.createElement('div');info.className='info';
+    const b=document.createElement('b');const a=document.createElement('a');a.href=t.url;a.target='_blank';a.rel='noopener';a.textContent=t.title;b.append(a);
+    const sm=document.createElement('small');sm.textContent=[t.artist,mmss(t.duration),t.date.slice(0,10),t.plays!=null?Number(t.plays).toLocaleString()+' plays':'',t.genre].filter(Boolean).join(' · ');
+    const sel=document.createElement('select');sel.setAttribute('aria-label','Station for '+t.title);
+    for(const st of scStations)sel.append(new Option('Add to '+st.name+(st.genre?' ('+st.genre+')':''),st.id));
+    sel.append(new Option('Skip (don’t show again)','skip'));sel.value=t.station||'';
+    sel.onchange=()=>{t.station=sel.value};
+    info.append(b,sm,sel);row.append(img,info);box.append(row)}}
+function scPicked(){const by=new Map(scStations.map(s=>[s.id,{...s,tracks:[]}]));for(const t of scRows)if(by.has(t.station))by.get(t.station).tracks.push(t);return[...by.values()].filter(s=>s.tracks.length)}
+function scRemember(){for(const t of scRows)if(t.station==='skip')scSkipped.add(t.id);scStore('cmsScSkipped',[...scSkipped].slice(-5000));scRows=scRows.filter(t=>t.station!=='skip')}
+$('scSources').value=scLoad('cmsScSources','');
+$('scSources').addEventListener('change',()=>scStore('cmsScSources',$('scSources').value));
+$('scCheck').onclick=async()=>{
+  scStore('cmsScSources',$('scSources').value);
+  const urls=[...new Set($('scSources').value.split(/\s+/).map(scUrl).filter(Boolean))];
+  if(!urls.length)return scSay('Paste at least one SoundCloud artist or playlist link.');
+  if(scRows.length&&!confirm('Start a new check? The current list will be replaced.'))return;
+  scRemember();
+  $('scCheck').disabled=true;scRows=[];scRender();
+  const days=Math.max(1,Math.min(3650,+$('scDays').value||30)),cutoff=new Date(Date.now()-days*864e5).toISOString();
+  const notes=[];let found=0;
+  try{
+    scSay('Reading CMS Radio’s stations…');scStations=await scLoadStations();
+    const onAir=new Set();
+    for(const [n,st] of scStations.entries()){scSay('Reading station '+(n+1)+' of '+scStations.length+' ('+st.name+')…');
+      try{for(const x of await scTracks(st.playlist,true))onAir.add(String(x.id))}catch(e){notes.push(st.name+': '+e.message)}}
+    const seen=new Set();
+    for(const [n,u] of urls.entries()){scSay('Checking '+(n+1)+' of '+urls.length+': '+u.replace('https://soundcloud.com/','')+'…');
+      let list=[];try{list=await scTracks(u)}catch(e){notes.push(u.replace('https://soundcloud.com/','')+': '+e.message);continue}
+      for(const x of list){const t=scRecord(x,u);found++;
+        if(onAir.has(t.id)||scSkipped.has(t.id)||seen.has(t.id))continue;
+        if(t.date&&t.date<cutoff)continue;
+        seen.add(t.id);t.station=scGuess(t);scRows.push(t)}}
+    scRows.sort((a,b)=>b.date.localeCompare(a.date));scRender();
+    scSay((scRows.length?scRows.length+' new track'+(scRows.length===1?'':'s')+' from the last '+days+' days (newest first). Check each one’s station, then Copy list or Export list.':'Nothing new in the last '+days+' days.')+
+      ' Read '+found+' tracks from '+urls.length+' source'+(urls.length===1?'':'s')+'; '+onAir.size+' tracks are on CMS Radio now.'+(notes.length?' Couldn’t read: '+notes.join('; ')+'.':''));
+  }catch(e){scSay('Check stopped: '+e.message)}finally{$('scCheck').disabled=false}};
+$('scCopy').onclick=async()=>{scRemember();scRender();const text=scPicked().map(s=>s.name+' (add to '+s.playlist+'):\n'+s.tracks.map(t=>'- '+t.title+' by '+t.artist+' ('+mmss(t.duration)+'): '+t.url).join('\n')).join('\n\n');
+  if(!text)return scSay('Pick a station for at least one track.');
+  try{await navigator.clipboard.writeText(text);scSay('Copied. Paste it in Notes or a message.')}catch(_){prompt('Copy this list:',text)}};
+$('scExport').onclick=()=>{scRemember();scRender();const st=scPicked();if(!st.length)return scSay('Pick a station for at least one track.');
+  deliver({schemaVersion:1,kind:'cms-radio-add',madeAt:new Date().toISOString(),note:'Add each track to its station’s SoundCloud playlist (cms-radio account).',
+    stations:st.map(s=>({id:s.id,name:s.name,playlist:s.playlist,tracks:s.tracks.map(({id,title,artist,url,duration,date,genre})=>({id,title,artist,url,duration,date,genre}))}))},
+    'cms-radio-add-'+new Date().toISOString().slice(0,10)+'.json')};
+$('scClear').onclick=()=>{if(confirm('Clear the list? Tracks set to Skip won’t come back.')){scRemember();scRows=[];scRender();scSay('')}};
+function setMode(m){document.body.classList.toggle('sc',m==='sc');$('modeYt').setAttribute('aria-pressed',String(m!=='sc'));$('modeSc').setAttribute('aria-pressed',String(m==='sc'));scStore('cmsMode',m)}
+$('modeYt').onclick=()=>setMode('yt');$('modeSc').onclick=()=>setMode('sc');setMode(scLoad('cmsMode','yt'));
 showLast();
 refresh();
 render();

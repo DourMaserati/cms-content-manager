@@ -1,8 +1,12 @@
 # cms-content-manager
-CMS Network YouTube Content Importer (CMS Content Manager 3.2)
+CMS Network YouTube and SoundCloud Content Importer (CMS Content Manager 3.3)
 
 **On a phone or any browser: https://creativemindzsociety.com/manager/** (hidden from search engines). On iPhone: open it in Safari, Share → Add to Home Screen; on Android: Chrome menu → Add to Home screen / Install. It opens full screen with its own gold "MANAGER" icon.
 You can also open `index.html` here in a browser (`Content.html` is an identical copy). The live copy on the site is `public/manager/` in Cms-site: copy `index.html`, `manifest.webmanifest` and the icons there after changing them.
+
+## SoundCloud → CMS Radio (new in 3.3)
+Switch to **SoundCloud → CMS Radio** at the top. List the SoundCloud artists and playlists you follow (saved on the device), set the look-back, and press **Check for new music**. It reads them through SoundCloud's official embedded player (no key, nothing to sign in to), reads every CMS Radio station's playlist from the site's `radio.json`, and lists only tracks that aren't on a station yet, newest first, with a suggested station (R&B/soul → the R&B station, everything else → the first station). Change a station or pick **Skip** (skipped tracks never come back on this device).
+Then **Copy list** (grouped by station, with links) or **Export list** (`cms-radio-add-<date>.json`, shared from a phone). The tracks still have to be added to each station's playlist on the cms-radio SoundCloud account, by hand (open the track, **Add to playlist**) or by Malik in a browser signed in to that account: SoundCloud's player only plays one track after another by itself inside a SoundCloud playlist, so CMS Radio stations must stay SoundCloud playlists (an iPhone would stop after every song otherwise).
 
 ## No API key needed (new in 3.2)
 Leave the API key empty and everything still works, through the CMS site's own `/api/yt-feed` and `/api/yt-video` (Cms-site `worker/index.js`; browsers aren't allowed to read YouTube's feeds directly) and the official YouTube player:
