@@ -1,7 +1,18 @@
 # cms-content-manager
-CMS Network YouTube Content Importer (CMS Content Manager 3.1)
+CMS Network YouTube Content Importer (CMS Content Manager 3.2)
 
-Open `index.html` in a browser (`Content.html` is an identical copy) and enter a YouTube Data API key. The key is never saved.
+**On a phone or any browser: https://creativemindzsociety.com/manager/** (hidden from search engines). On iPhone: open it in Safari, Share → Add to Home Screen; on Android: Chrome menu → Add to Home screen / Install. It opens full screen with its own gold "MANAGER" icon.
+You can also open `index.html` here in a browser (`Content.html` is an identical copy). The live copy on the site is `public/manager/` in Cms-site: copy `index.html`, `manifest.webmanifest` and the icons there after changing them.
+
+## No API key needed (new in 3.2)
+Leave the API key empty and everything still works, through the CMS site's own `/api/yt-feed` and `/api/yt-video` (Cms-site `worker/index.js`; browsers aren't allowed to read YouTube's feeds directly) and the official YouTube player:
+- **Check every show on the site** reads each show's channel or playlist feed: its **15 newest uploads**, with upload dates. A busy channel with more than 15 uploads inside the look-back window is flagged on its card ("only its 15 newest uploads were checked"): check those every few days, or use a key to look further back.
+- **Add videos by link**: paste YouTube links (watch, youtu.be, shorts, live, embed), pick the show (or "Not sure yet"), and they're added with title, running time and upload date. If YouTube doesn't give the date, the date you pick is used (it decides the season for shows split by year). Videos already on CMS TV, non-embeddable, private, live or upcoming ones are skipped with the reason. They go in the same update file; "Not sure yet" ones go under `needsShow` as "Added by link".
+- **Scan** (More tools) without a key lists up to about 200 videos of each playlist or channel through the YouTube player and reads each one (about a second per video). Livestream filtering needs a key.
+- With a key, everything works exactly as in 3.1.
+
+## On a phone
+One column, big buttons, a bar at the bottom with the count and **Export update file**. On phones the export opens the share sheet, so you can send the update file in Messages, AirDrop it, or save it to Files. Whoever updates the site runs `python3 tools/apply_update.py <file> [placements.json]`, then `merge_master.py` and `build_live.py` in Cms-site.
 
 ## Scan
 Paste **any number of playlists, channels or @handles, one per line**, then press **Scan**.
@@ -11,7 +22,7 @@ Paste **any number of playlists, channels or @handles, one per line**, then pres
 - A video that appears in more than one source is kept in the first one only.
 
 ## Check the site for new episodes (new in 3.0)
-Enter the API key, then press **Check every show on the site**. The page reads CMS TV's current catalog (`/tv.json` and `/tv/runtime.json` on the site), looks at every show's channel or playlist, and keeps only videos that were uploaded or added within **Look back (days)** and aren't on the site yet.
+Press **Check every show on the site** (with or without an API key, see above). The page reads CMS TV's current catalog (`/tv.json` and `/tv/runtime.json` on the site), looks at every show's channel or playlist, and keeps only videos that were uploaded or added within **Look back (days)** and aren't on the site yet.
 - Each new video is matched to its show. A channel with one show on the site goes to that show; a channel with several (REVOLT, Druski, It Is What It Is) is matched by the show's name in the video title, best match first. Anything it can't match shows under **View → Unassigned videos** so you can assign it to a show or remove it.
 - Nicknames: a show's name also matches with any run of 3+ words shortened to initials, so "BEST OF IIWII" finds Best of It Is What It Is and "COTS" finds Check Out the Stat. For other nicknames, add a `"match"` list to that show in the site's `public/tv.json`, e.g. `"match": ["reality of wrestling platinum"]`. An entry written as `/pattern/` is tested against the lowercased title (letters and numbers only, single spaces). Test a pattern before adding it: "S9 EP" style patterns are shared by several Come And Talk 2 Me shows and would misfile them.
 - Several new uploads with the same title on the same day (a livestream saved in pieces) are all kept as episodes, numbered "(Part 1 of 4)" and so on in upload order.
