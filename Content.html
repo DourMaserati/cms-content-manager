@@ -75,7 +75,7 @@ async function playerList(list){
   await new Promise(res=>{pl=new YT.Player(host,{width:'200',height:'112',playerVars:{listType:'playlist',list,mute:1,playsinline:1},events:{onReady:res,onError:e=>{err=e.data;res()}}});setTimeout(res,10000)});
   for(let i=0;i<60&&!err;i++){await sleep(250);try{const p=pl.getPlaylist();if(p&&p.length){ids=p;break}}catch(_){}if(i===8)try{pl.cuePlaylist({listType:'playlist',list})}catch(_){}}
   try{pl.destroy()}catch(_){}box.remove();return ids}
-function freeRecord(it,info,v){const id=it.id;return{id,title:it.title||v.title||'',description:it.description||'',publishedAt:iso(it.publishedAt)||iso(v.publishedAt),durationSeconds:v.durationSeconds,
+function freeRecord(it,info,v){const id=it.id;return{id,title:it.title||v.title||'',description:it.description||'',publishedAt:it.approxDate?iso(v.publishedAt)||iso(it.publishedAt):iso(it.publishedAt)||iso(v.publishedAt), /* a channel page only says “6 days ago”: use the exact date when YouTube gives it */durationSeconds:v.durationSeconds,
   creator:it.creator||v.creator||info.creator||'',creatorChannelId:it.creatorChannelId||v.creatorChannelId||info.creatorChannelId||'',thumbnail:it.thumbnail||'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg',
   completedLivestream:false,embedUrl:'https://www.youtube.com/embed/'+id,tags:[],viewCount:it.viewCount??null,likeCount:null,commentCount:null,
   playlistId:info.kind==='Playlist'?info.playlistId:'',playlistTitle:info.kind==='Playlist'?info.title:'',playlistPosition:it.position!=null&&info.kind==='Playlist'?it.position+1:null}}
@@ -345,7 +345,7 @@ $('checkSite').onclick=async()=>{
           items=(await listItems(src.playlistId,label+' ('+src.title+')',uploads?cutoff:null)).filter(x=>x.addedAt>=cutoff);
         }
         src.found=items.length;
-        const fresh=items.filter(x=>known.has(x.id)?(bump(src,'Already on the site'),false):x.short?(bump(src,'YouTube Short'),false):true);
+        const fresh=items.filter(x=>known.has(x.id)?(bump(src,'Already on the site'),false):x.short?(bump(src,'YouTube Short'),false):x.live?(bump(src,'Live or upcoming'),false):true);
         const vids=!fresh.length?new Map():free?await freeDetails(fresh.map(x=>x.id),label+' ('+src.title+')',ustatus):await details(fresh.map(x=>x.id),label+' ('+src.title+')');
         const targets=g.shows.filter(s=>s.type!=='movie'&&!listOnly(s)).map(s=>({s,keys:keysFor(s),min:shortest(s,rt,minMin*60)}));
         const floor=targets.length?Math.min(...targets.map(t=>t.min)):Math.max(61,minMin*60);
