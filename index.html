@@ -338,7 +338,7 @@ $('checkSite').onclick=async()=>{
           ustatus(label+': reading '+g.url.replace(/^https?:\/\/(www\.)?/,'')+'…');
           const f=await freeFeed(g.url);Object.assign(src,{kind:f.kind,playlistId:f.playlistId,title:f.title,creator:f.creator,creatorChannelId:f.channelId,thumbnail:f.items[0]?.thumbnail||''});
           items=f.items.map(x=>({...x,publishedAt:iso(x.publishedAt),addedAt:iso(x.publishedAt),feed:true})).filter(x=>x.addedAt>=cutoff);
-          if(f.items.length>=(f.limit||15)&&items.length===f.items.length)src.partial=true; /* busy channel: older new uploads are past the feed */
+          const dated=f.items.filter(x=>iso(x.publishedAt));if(f.items.length>=(f.limit||15)&&dated.length&&dated.every(x=>iso(x.publishedAt)>=cutoff))src.partial=true; /* busy channel: older new uploads are past the 15 it shows */
         }else{
           Object.assign(src,await resolve(parseSource(g.url)));
           const uploads=src.kind!=='Playlist';
@@ -360,7 +360,7 @@ $('checkSite').onclick=async()=>{
           if(t){let sh=shows.find(x=>x.siteShowId===t.s.id);if(!sh){sh=siteShow(t.s);shows.push(sh)}assignments.set(r.id,sh.id)}
         }
         if(mine.length)for(const t of targets)if(!shows.some(x=>x.siteShowId===t.s.id))shows.push(siteShow(t.s)); /* so unmatched videos can be assigned */
-        mine.sort((a,b)=>(a.publishedAt||'').localeCompare(b.publishedAt||''));numberParts(mine);rows.push(...mine);
+        mine.sort((a,b)=>(a.publishedAt||'').localeCompare(b.publishedAt||''));numberParts(mine);rows.push(...mine);dock();
         src.eligible=mine.length;src.runtime=mine.reduce((t,v)=>t+v.durationSeconds,0);src.first=mine[0]?.publishedAt||'';src.last=mine[mine.length-1]?.publishedAt||'';
       }catch(e){src.error=e.message}
       src.quiet=!src.error&&!src.eligible&&!src.partial;renderSources();
