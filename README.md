@@ -1,8 +1,13 @@
 # cms-content-manager
-CMS Network YouTube and SoundCloud Content Importer (CMS Content Manager 3.3)
+CMS Network YouTube and SoundCloud Content Importer (CMS Content Manager 3.4)
 
 **On a phone or any browser: https://creativemindzsociety.com/manager/** (hidden from search engines). On iPhone: open it in Safari, Share → Add to Home Screen; on Android: Chrome menu → Add to Home screen / Install. It opens full screen with its own gold "MANAGER" icon.
 You can also open `index.html` here in a browser (`Content.html` is an identical copy). The live copy on the site is `public/manager/` in Cms-site: copy `index.html`, `manifest.webmanifest` and the icons there after changing them.
+
+## One menu, progress bars (new in 3.4)
+The **What do you want to do?** menu at the top opens one tool at a time: Check for new episodes, Add videos by link, Scan playlists or channels, Catalogs & backups, or Find new music (SoundCloud → CMS Radio). The last tool you used opens next time. A job keeps running if you switch tools, and its menu entry says "running". The Review and Shows panels appear once there are videos to review.
+
+Every long job shows a progress bar under its status line: percent done, which source it's on (for example "Source 6 of 283") and about how much time is left.
 
 ## SoundCloud → CMS Radio (new in 3.3)
 Switch to **SoundCloud → CMS Radio** at the top. List the SoundCloud artists and playlists you follow (saved on the device), set the look-back, and press **Check for new music**. It reads them through SoundCloud's official embedded player (no key, nothing to sign in to), reads every CMS Radio station's playlist from the site's `radio.json`, and lists only tracks that aren't on a station yet, newest first, with a suggested station (R&B/soul → the R&B station, everything else → the first station). Change a station or pick **Skip** (skipped tracks never come back on this device).
