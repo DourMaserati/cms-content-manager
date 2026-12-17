@@ -1,8 +1,13 @@
 # cms-content-manager
-CMS Network YouTube and SoundCloud Content Importer (CMS Content Manager 3.4)
+CMS Network YouTube and SoundCloud Content Importer (CMS Content Manager 3.5)
 
 **On a phone or any browser: https://creativemindzsociety.com/manager/** (hidden from search engines). On iPhone: open it in Safari, Share → Add to Home Screen; on Android: Chrome menu → Add to Home screen / Install. It opens full screen with its own gold "MANAGER" icon.
 You can also open `index.html` here in a browser (`Content.html` is an identical copy). The live copy on the site is `public/manager/` in Cms-site: copy `index.html`, `manifest.webmanifest` and the icons there after changing them.
+
+## Saved on your device as you work (new in 3.5)
+Your workspace (videos, shows, assignments, sources) is saved on this device as you work: after every source of a scan, and a moment after any change. Nothing is uploaded, and a YouTube API key is never saved. If the app closes, open it again and tap **Restore it**. If a scan was cut off, tap **Resume scan** to continue from the source where it stopped. If you start something new while a saved workspace is waiting, it asks first.
+
+Export and backup files are now built once and written compactly when they're large, so saving a big scan uses far less memory. (On phones, a big scan saved as pretty-printed JSON was copied in memory several times, which could close the app.)
 
 ## One menu, progress bars (new in 3.4)
 The **What do you want to do?** menu at the top opens one tool at a time: Check for new episodes, Add videos by link, Scan playlists or channels, Catalogs & backups, or Find new music (SoundCloud → CMS Radio). The last tool you used opens next time. A job keeps running if you switch tools, and its menu entry says "running". The Review and Shows panels appear once there are videos to review.
