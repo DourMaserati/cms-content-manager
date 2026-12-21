@@ -78,7 +78,11 @@ const status=s=>$(statusEl).textContent=s;
 const ustatus=s=>$('ustatus').textContent=s;
 const note=s=>$('splitStatus').textContent=s;
 
-async function api(endpoint,params){const u=new URL('https://www.googleapis.com/youtube/v3/'+endpoint);Object.entries({...params,key:$('key').value.trim()}).forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u);const j=await r.json();if(!r.ok)throw Error(j.error?.message||'API request failed');return j}
+/* inside CMS Admin with a YouTube key saved in Admin → API keys: the site makes the calls with that key (it never reaches this page) */
+function serverKey(){try{const a=window.parent!==window&&window.parent.CMS_ADMIN;return!!(a&&a.youtube&&a.youtube()&&a.key())}catch(_){return false}}
+async function api(endpoint,params){const typed=$('key').value.trim(),viaSite=!typed&&serverKey();
+  const u=new URL(viaSite?location.origin+'/api/admin/yt/'+endpoint:'https://www.googleapis.com/youtube/v3/'+endpoint);Object.entries(viaSite?params:{...params,key:typed}).forEach(([k,v])=>u.searchParams.set(k,v));
+  const r=await fetch(u,viaSite?{headers:{authorization:'Bearer '+window.parent.CMS_ADMIN.key()},cache:'no-store'}:undefined);const j=await r.json();if(!r.ok)throw Error(j.error?.message||'API request failed');return j}
 function seconds(s){const m=/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(s||'');return m?Number(m[1]||0)*86400+Number(m[2]||0)*3600+Number(m[3]||0)*60+Number(m[4]||0):0}
 function runtime(sec){const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return h?h+'h '+m+'m':m+' min'}
 function best(t){t=t||{};return (t.maxres||t.standard||t.high||t.medium||t.default||{}).url||''}
@@ -91,7 +95,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    browsers aren't allowed to read YouTube's feeds directly. Running time, title and whether a video can be
    embedded come from the site (/api/yt-video) or, failing that, from the official YouTube player, the same way
    the site's TV scan works. */
-const keyless=()=>!$('key').value.trim();
+const keyless=()=>!$('key').value.trim()&&!serverKey();
+setTimeout(()=>{if(serverKey()){$('key').placeholder='Using the YouTube key saved in Admin';const l=document.querySelector('label[for=key]');if(l)l.textContent='YouTube Data API key (the one saved in Admin is used)'}},0);
 const apiBase=()=>{const s=$('site').value.trim().replace(/\/+$/,'');return /^https?:\/\/[^/]+$/i.test(s)?s:'https://creativemindzsociety.com'};
 async function freeFeed(url){let r,j={};try{r=await fetch(apiBase()+'/api/yt-feed?src='+encodeURIComponent(url))}catch(_){throw Error('Couldn’t reach '+apiBase()+' (offline?)')}
   try{j=await r.json()}catch(_){}if(!r.ok)throw Error(j.error||('HTTP '+r.status));if(!Array.isArray(j.items))throw Error('The site didn’t send a feed');return j}
