@@ -51,3 +51,6 @@ Press **Check every show on the site** (with or without an API key, see above). 
 Same `schemaVersion: 1` format as before, so the site's `tools/merge_master.py` and `tools/import_catalog.py` read it unchanged. New fields: show `description`, `creator` and `playlistId`; episode `tags`, `viewCount`, `likeCount`, `commentCount`, `playlistId`, `playlistTitle` and `playlistPosition`. Workspace backups also save the source info (`workspaceSources`).
 
 Public, processed, embeddable videos only. Review content rights before publication.
+
+## 3.6: Send to CMS TV
+After a scan, **Send to CMS TV** puts the selected videos (or the active show) straight on the site: enter the admin passcode once per visit (never saved), pick the category, send. The site applies the CMS rules (20 minutes or longer, no Shorts, nothing already on CMS), adds to the show if it's already on CMS, rebuilds the schedule and publishes in about 5 minutes; the status line says when it's live.
